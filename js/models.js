@@ -11,7 +11,7 @@ export const MODELS = {
     brows: { style: 18, thick: 0.44, len: 0.42, arch: 0.56, y: 0.42, tilt: 0.47, gap: 0.5, lift: 0.6 }, nose: { style: 9, size: 0.44, width: 0.46, height: 0.5, proj: 0.5, line: 0.36, y: 0.5 },
     mouth: { style: 6, size: 0.54, width: 0.5, thick: 0.46, up: 0.46, lo: 0.54, bow: 0.46, curve: 0.58, y: 0.5, tilt: 0.53, hi: 0.36, shade: 0.4 },
     details: { freckles: 0.42, beauty: 2 }, makeup: { lash: { style: 5, len: 0.58, thick: 0.44, curl: 0.55 }, liner: { style: 3, amt: 0.26 }, shadow: { style: 1, c1: '#d98a6a', c2: '#a8553c', amt: 0.45 }, blush: { style: 1, color: '#ff7a6a', amt: 0.42 }, lip: { style: 2, color: '#c04a56', amt: 0.6 } },
-    hair: { style: 'long-waves', color: '#5a2a1c', len: 0.5, vol: 0.5, messy: 0.4, high: { c: '#7d3c22', a: 0.35 } }, body: { height: 0.5, build: 0.34, shoulders: 0.4, waist: 0.4, hips: 0.55, legs: 0.55, curve: 0.55 },
+    hair: { style: 'sleek-layers', color: '#5a2a1c', len: 0.5, vol: 0.5, messy: 0.4, high: { c: '#7d3c22', a: 0.35 } }, body: { height: 0.5, build: 0.34, shoulders: 0.4, waist: 0.4, hips: 0.55, legs: 0.55, curve: 0.55 },
     fits: { swim: fit(4, '#12a594', 0, 2, '#12a594', 0, 0, '#8a5a3b'), day: fit(2, '#fff1d6', 0, 5, '#26346e', 0, 2, '#ffffff'), night: fit(18, '#8c1f33', 0, 6, '#8c1f33', 0, 1, '#f5c542') }, idle: 2, walk: 2 }) },
   m: { id: 'luca', who: 'm', name: 'Luca Ferrante', age: 28, job: 'Boat builder', look: look({
     skin: '#c98a5e', ink: 0.42, ears: 0.6, face: { earOut: 0.8, shape: 13, size: 0.52, masc: 0.82, cheeks: 0.44, jaw: 0.5, chin: 0.52, chinW: 0.56, bone: 0.48 },

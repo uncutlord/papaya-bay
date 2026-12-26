@@ -21,7 +21,7 @@ export const TABS = [
   ] },
   { id: 'hair', label: 'Hair', icon: 'hair', subs: [
     { id: 'style', label: 'Style', view: 'hair', items: [{ t: 'salon' }, G('hair.style', 'Hairstyle', HAIR.map(h => h.name), 'hair', { hair: 1 })] },
-    { id: 'colour', label: 'Colour', view: 'hair', items: [C('hair.color', 'Main colour', HAIR_COLORS), Z('hair.roots', 'Roots'), Z('hair.tips', 'Tips'), Z('hair.high', 'Highlights'), Z('hair.streak', 'Streaks')] },
+    { id: 'colour', label: 'Colour', view: 'hair', items: [C('hair.color', 'Main colour', HAIR_COLORS), Z('hair.roots', 'Roots'), Z('hair.tips', 'Tips'), Z('hair.high', 'Highlights'), Z('hair.streak', 'Streaks'), Z('hair.half', 'Second colour, one side')] },
     { id: 'cut', label: 'Cut', view: 'hair', items: CUT.map(([k, n]) => R('hair.' + k, n)) },
     { id: 'beard', label: 'Beard', view: 'jaw', items: [G('beard.style', 'Facial hair', OPT.beard, 'jaw'), R('beard.len', 'Beard length'), R('details.stubble', 'Stubble'), C('beard.color', 'Beard colour', HAIR_COLORS, { auto: 'Match hair' })] },
   ] },

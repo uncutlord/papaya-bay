@@ -1,55 +1,12 @@
-// The new hairstyles, each one drawn lock by lock (see locks.js). Nothing here is mirrored or repeated: every row lists its
-// locks one at a time, with their own length, width, bend and flick, the way a stylist would cut them.
+// Haircuts drawn lock by lock (see locks.js). Nothing here is mirrored or repeated: every row lists its locks one at a time, with
+// their own length, width, bend and flick, the way a stylist would cut them.
 import { lerp, smooth } from './geo.js';
 import { Sculptor, along } from './locks.js';
+import './strands.js';
+import { LINES, cells, curve } from './hair.js';
+import { CUTS, D, back, sweep } from './kit.js';
 
-const D = Math.PI / 180, flat = (a, t) => [t * Math.sin(a * D), t * Math.cos(a * D)], back = (x, y) => [Math.atan2(x, y) / D, Math.hypot(x, y)];
-/** Hairlines, degrees down from the crown at each turn: a soft peak, recessed temples, a sideburn, a step over the ear, a low nape. */
-export const EDGE = {
-  him: along([[0, 47], [12, 46], [26, 45.5], [38, 47.5], [50, 56], [60, 69], [68, 84], [75, 98], [83, 101], [89, 93], [95, 81], [108, 80], [116, 92], [124, 109], [140, 121], [160, 128], [180, 129]]),
-  her: along([[0, 46], [10, 47], [24, 48], [38, 52], [50, 61], [60, 74], [70, 88], [80, 95], [90, 86], [97, 80], [108, 80], [117, 94], [126, 110], [142, 121], [160, 127], [180, 128]]),
-};
-/** A path from root to end across the map. bow bends it sideways (share of its length), hook turns the last stretch, lifts are heights along it. */
-const sweep = (root, end, bow = 0, lifts = [12, 24, 20, 10], hook = 0) => {
-  const a = flat(...root), b = flat(...end), dx = b[0] - a[0], dy = b[1] - a[1], n = lifts.length - 1;
-  return lifts.map((l, i) => { const t = i / n, k = bow * Math.sin(Math.PI * t) + hook * smooth(0.55, 1, t) ** 1.5; return [...back(a[0] + dx * t + dy * k, a[1] + dy * t - dx * k), l]; });
-};
-
-export const CUTS = {};
-/** Waves answer to the curl slider: flat at one end, twice as deep at the other. */
-Sculptor.prototype.fall = function (pts, wave, more) { return falling(pts, wave && [wave[0] * this.wave, wave[1], wave[2], (wave[3] ?? 4) * this.wave], more); };
-
-/* ---------- Messy fringe: grown-out layers pushed forward from a crown whorl, a broken fringe swept to one side, flicks at the ears and nape ---------- */
-CUTS['messy-wavy-fringe'] = bar => {
-  const s = new Sculptor(bar), W = [165, 12];
-  s.shape([[0, 34, 34, 34], [28, 38, 34, 36], [46, 27, 25, 34], [62, 14, 16, 30], [80, 8, 10, 23], [100, 6, 8, 15], [125, 5, 6, 7]]).cap({ line: EDGE.him });
-  // nape, underneath
-  for (const [a, t, w, up, hook, sp] of [[116, 115, 62, 6, -.12, 13], [137, 128, 70, 14, .16, -15], [160, 119, 66, 5, -.14, 14], [183, 132, 72, 15, .16, -15], [206, 121, 68, 6, .14, 14], [228, 129, 66, 14, -.16, -14], [246, 114, 58, 6, .14, 12]])
-    s.lock({ p: sweep([lerp(180, a, .85), 62], [a, t], 0, [-6, 0, 1, up], hook), w, h: 8, belly: .35, dark: .25, sheen: 0, fall: .55, split: [[.35, sp, -.12, 26]] });
-  // behind the ears and round the back
-  for (const [a, t, w, up, hook, sp] of [[106, 103, 74, 11, .16, 17], [134, 114, 88, 8, -.12, -20], [164, 119, 92, 13, .1, 20], [195, 113, 90, 7, -.12, -20], [225, 118, 88, 12, .14, 19], [252, 104, 76, 9, -.14, -17]])
-    s.lock({ p: sweep([a, 34], [a + 2, t], .03, [-5, 1, 1, up], hook), w, h: 11, belly: .5, split: [[.4, sp, -.1, 34], [.6, -sp * .9, .02, 22]] });
-  // over the temples, in front of the ears
-  for (const [a, t, w, up, hook, sp] of [[84, 97, 70, 8, -.16, -15], [66, 103, 52, 4, .1, 11], [-86, 100, 72, 10, .18, 16], [-67, 97, 54, 5, -.1, -12]])
-    s.lock({ p: sweep([a * 1.12, 28], [a, t], .05 * Math.sign(a), [0, 1, 1, up], hook), w, h: 10, belly: .5, split: [[.45, sp, -.1, 27]] });
-  // the crown, falling back over them
-  for (const [a, t, w, up, hook, sp] of [[88, 76, 84, 13, .16, 19], [122, 88, 96, 9, -.1, -22], [158, 82, 98, 14, .12, 22], [194, 92, 98, 9, -.1, -21], [230, 82, 96, 13, .12, 21], [264, 78, 84, 10, -.14, -18]])
-    s.lock({ p: sweep(W, [a, t], .06, [0, 4, 4, up], hook), w, h: 12, belly: .55, root: .34, split: [[.42, sp, -.1, 36], [.62, -sp * .8, -.02, 24]] });
-  // the fringe: two big sweeps that open over the left brow, a lock falling between them, and thin strays
-  for (const [r, a, t, w, l, up, bow, hook, sp] of [
-    [[-62, 26], -66, 93, 74, 2, 9, .06, -.16, [[.4, -15, -.12, 28], [.6, 13, .03, 18]]],
-    [[-26, 18], -46, 88, 104, 5, 7, -.1, -.2, [[.36, 24, .02, 42], [.52, -22, -.13, 32]]],
-    [[62, 25], 62, 95, 76, 2, 10, -.06, .17, [[.4, 16, -.1, 28], [.6, -14, .02, 18]]],
-    [[34, 18], 40, 89, 98, 5, 7, .1, .2, [[.36, -23, -.06, 40], [.55, 20, -.1, 30]]],
-    [[2, 18], -13, 93, 70, 6, 4, .1, -.16, [[.4, 16, -.15, 30], [.62, -13, .02, 18]]],
-    [[20, 18], 13, 80, 40, 7, 6, .12, .14, [[.5, 9, .1, 17]]]])
-    s.lock({ sec: 'fringe', p: sweep(r, [a, t], bow, [-14, -4, l, l, up], hook), w, h: 13, belly: .55, root: .5, face: 1, split: sp });
-  s.wisps({ from: -60, to: 58, n: 15, long: 8, w: 20, dir: a => a * .12 }).wisps({ from: 66, to: 88, n: 4, long: 8, w: 16, dir: 5 }).wisps({ from: -88, to: -66, n: 4, long: 8, w: 16, dir: -5 });
-  // on top: shorter pieces that cross the others and break up the outline
-  for (const [r, a, t, w, up, bow, hook, sp] of [[W, -58, 60, 78, 12, .2, -.14, 17], [W, -14, 55, 80, 17, .12, -.14, 18], [W, 40, 60, 78, 13, -.1, .18, -17], [[178, 18], 172, 58, 80, 13, .1, -.16, 17], [W, 100, 55, 74, 13, .08, -.12, -15], [[-150, 17], -112, 56, 74, 13, .12, -.18, 16]])
-    s.lock({ p: sweep(r, [a, t], bow, [1, 9, 12, up], hook), w, h: 13, belly: .52, root: .34, tone: .05, split: [[.42, sp, -.12, w * .36]] });
-  return s.finish();
-};
+const TURN = [0, 20, 40, 60, 76, 90, 108, 130, 155, 180];
 
 /* ---------- Jagged fringe: a full, smooth crop. One big soft dome that stands well off the head and stops in a crisp corner over each ear, a point of
    hair in front of the ear, a fringe cut into separate points down to the lids, a dip at the crown and a few hairs out of place ---------- */
@@ -104,14 +61,6 @@ CUTS['jagged-fringe'] = bar => {
   return s.finish();
 };
 
-/** A long lock: leaves the parting, arches over the head, then falls. at: points on the way as [x, y, lift] on the flat map or [turn, down, lift];
- *  wave: [degrees sideways, length of one wave in degrees of fall, where it starts, lift of the wave]. */
-const falling = (pts, wave, more = 5) => {
-  const P = pts.map(([a, t, l]) => [...flat(a, t), l]), n = P.length - 1, g = i => P[Math.max(0, Math.min(n, i))], N = n * more, out = [];
-  for (let i = 0; i <= N; i++) { const f = i / more, k = Math.min(n - 1, f | 0), u = f - k, a = g(k - 1), b = g(k), c = g(k + 1), d = g(k + 2), q = [0, 1, 2].map(j => 0.5 * (2 * b[j] + (c[j] - a[j]) * u + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * u * u + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * u * u * u)); let [az, th] = back(q[0], q[1]), l = q[2]; if (wave) { const [w, per, ph, up = 4] = wave, on = smooth(74, 128, th); az += w * on * Math.sin((th / per + ph) * 6.2832); l += up * on * Math.cos((th / per + ph) * 6.2832); } out.push([az, th, l]); }
-  return out;
-};
-
 /* ---------- Flicked curtains: parted in the middle with a dip at the crown, two big curtains that swing out at the temple, in at the brow and end in points on
    the cheeks, then layer under layer down to the collar, every one flicking out at its end ---------- */
 CUTS['flicked-curtains'] = bar => {
@@ -159,44 +108,11 @@ CUTS['flicked-curtains'] = bar => {
   return s.finish();
 };
 
-/* ---------- Long flowing waves: a deep parting over the left brow, a sweep across the forehead, long layers that turn out at the ends ---------- */
-CUTS['long-waves'] = bar => {
-  const s = new Sculptor(bar), hi = s.hi, rows = n => (hi ? Math.round(n * 1.35) : s.mid ? Math.round(n * .6) : Math.round(n * .36));
-  s.shape([[0, 36, 36, 38], [26, 42, 38, 42], [46, 30, 34, 40], [62, 15, 27, 36], [82, 9, 21, 30], [105, 8, 18, 24], [150, 10, 16, 18], [220, 12, 14, 14]]);
-  // falls in under the jaw, then out again over the shoulders
-  s.drape = d => [lerp(1, .93, smooth(0, .2, d)) + .1 * smooth(.24, .5, d), 1 - .06 * smooth(0, .2, d) + .1 * smooth(.24, .5, d), lerp(1, .72, smooth(.02, .26, d)) + .02 * smooth(.3, .6, d)];
-  s.cap({ line: EDGE.her }).part([[24, 46], [21, 30], [14, 12], [150, 8]], 2.3);
-  const P = k => back(19.5 - 14 * k, 44 - 52 * k), W = (a, x = 0) => .12 + a / 1500 + x; // neighbours share one wave, drifting slowly round the head, so they nest
-  // underneath: the inner curtain behind the neck closes every gap
-  for (const [a, t, w] of [[74, 172, 92], [98, 188, 118], [126, 196, 124], [154, 192, 124], [182, 199, 124], [210, 193, 124], [238, 197, 122], [264, 186, 116], [287, 171, 92]])
-    s.lock({ sec: 'back', p: s.fall([[a, 62, -20], [a, 84, -18], [a + (180 - a) * .04, 120, -11], [a + (180 - a) * .08, 160, -8], [a + (180 - a) * .1, t, -4]], [2.6, 78, W(a > 180 ? a - 360 : a, .3), 4]), w, h: 10, fall: 1, belly: .62, root: .9, taper: 3, fine: 1.1, dark: .5, sheen: 0, tone: -.1, split: [[.5, w * .3, -.12, w * .36]], n: rows(18) });
-  // long layers: from the parting over the crown and down, each with its own length and end
-  for (const [k, via, a, t, w, x, end, hook, sp] of [
-    // her right, the heavy side
-    [.13, [-26, 52, 9], -60, 200, 92, 0, 10, -7, [[.34, -30, -.17, 40], [.5, 27, -.09, 28]]],
-    [.27, [-48, 50, 8], -80, 182, 104, .05, 18, 8, [[.32, 34, -.15, 44], [.5, -30, -.07, 30]]],
-    [.42, [-72, 46, 8], -101, 174, 108, -.04, 16, -7, [[.34, -35, -.18, 46], [.52, 30, -.06, 28]]],
-    [.58, [-98, 42, 9], -122, 201, 124, .06, 12, 9, [[.32, 40, -.16, 50], [.5, -36, -.08, 34]]],
-    [.76, [-126, 40, 9], -143, 210, 128, -.03, 14, -9, [[.34, -42, -.19, 50], [.5, 36, -.09, 34]]],
-    [.94, [-155, 40, 10], -165, 203, 128, .04, 12, 9, [[.32, 41, -.15, 50], [.52, -36, -.07, 32]]],
-    // her left, the lighter side
-    [.1, [44, 56, 7], 60, 196, 88, .03, 11, 7, [[.34, 29, -.16, 38], [.52, -26, -.08, 26]]],
-    [.24, [64, 50, 7], 79, 180, 100, -.05, 18, -8, [[.32, -33, -.17, 42], [.5, 29, -.06, 28]]],
-    [.42, [86, 44, 8], 100, 173, 106, .05, 16, 7, [[.34, 34, -.15, 44], [.52, -30, -.08, 28]]],
-    [.6, [110, 40, 9], 121, 203, 124, -.04, 12, -9, [[.32, -40, -.18, 50], [.5, 36, -.07, 32]]],
-    [.78, [134, 38, 9], 142, 208, 128, .05, 14, 9, [[.34, 42, -.15, 50], [.52, -36, -.09, 34]]],
-    [.98, [170, 38, 10], 177, 213, 130, 0, 12, -9, [[.32, -43, -.17, 52], [.5, 38, -.08, 34]]]])
-    s.lock({ sec: Math.abs(a) < 110 ? 'side' : 'back', p: s.fall([[...P(k), -9], via, [a * .97, 80, 5], [a, 112, 3], [a, 150, 3], [a, t - 16, 5], [a + hook, t, end]], [3.6, 78, W(a, x), 7]), w, h: 16, fall: 1, belly: .56, root: .26, taper: 2.8, fine: 1.12, split: sp, n: rows(32) });
-  // the shorter layer on top, turning out at the jaw and shoulder
-  for (const [k, via, a, t, w, x, end, hook, sp] of [[.34, [-62, 46, 13], -90, 143, 84, .1, 27, -9, [[.36, -27, -.16, 34]]], [.66, [-112, 40, 14], -132, 155, 92, -.06, 25, 9, [[.34, 30, -.15, 38]]], [.9, [-150, 40, 14], -155, 147, 92, .08, 22, -8, [[.36, -30, -.17, 38]]], [.3, [72, 46, 12], 90, 140, 80, -.08, 27, 9, [[.36, 26, -.16, 32]]], [.56, [104, 40, 14], 118, 152, 90, .07, 25, -9, [[.34, -29, -.15, 36]]], [.88, [146, 38, 14], 160, 149, 94, -.05, 23, 8, [[.36, 30, -.17, 38]]]])
-    s.lock({ sec: Math.abs(a) < 110 ? 'side' : 'crown', p: s.fall([[...P(k), -9], via, [a * .98, 78, 11], [a, 110, 9], [a, t - 14, 12], [a + hook, t, end]], [3.8, 74, W(a, x), 6]), w, h: 14, fall: 1, belly: .52, root: .28, taper: 2.5, fine: 1.12, tone: .04, split: sp, n: rows(26) });
-  // the sweep across the forehead, and the short side of the parting
-  s.lock({ sec: 'fringe', p: [[22, 44, -9], [6, 47, 7], [-14, 56, 11], [-34, 67, 10], [-49, 81, 9], [-57, 100, 8], [-59, 120, 9], [-65, 139, 22]], w: 98, h: 16, fall: 1, belly: .5, root: .3, taper: 2.4, face: 1, split: [[.34, -30, -.17, 44], [.5, 26, -.08, 32]], n: rows(26) });
-  s.lock({ sec: 'fringe', p: [[21, 37, -9], [-6, 42, 10], [-30, 54, 13], [-50, 69, 12], [-62, 90, 9], [-68, 116, 7], [-69, 146, 9], [-76, 170, 22]], w: 96, h: 15, fall: 1, belly: .54, root: .28, taper: 2.5, tone: .03, split: [[.36, 30, -.16, 42], [.52, -27, -.07, 30]], n: rows(28) });
-  s.lock({ sec: 'fringe', p: [[26, 45, -9], [36, 52, 11], [47, 62, 14], [55, 77, 13], [59, 96, 12], [60, 114, 12], [67, 131, 24]], w: 80, h: 14, fall: 1, belly: .5, root: .36, taper: 2.4, face: 1, split: [[.36, 25, -.16, 36], [.52, -22, -.07, 25]], n: rows(22) });
-  // fine strays by the face
-  s.lock({ sec: 'fringe', p: [[23, 45, -2], [12, 52, 5], [-4, 64, 6], [-15, 78, 5], [-23, 90, 8]], w: 22, h: 6, fall: 1, belly: .4, root: .5, face: 1, small: 1, n: rows(12) });
-  s.lock({ sec: 'fringe', p: s.fall([[-53, 76, 0], [-51, 96, 3], [-50, 116, 3], [-54, 145, 8]], [4, 46, .6, 3]), w: 20, h: 5, fall: 1, belly: .4, root: .4, face: 1, small: 1, n: rows(14) });
-  s.wisps({ from: -62, to: 12, n: 11, long: 6, w: 17, dir: -9 }).wisps({ from: 32, to: 62, n: 6, long: 6, w: 16, dir: 8 });
-  return s.finish();
+/* ---------- Rounded afro: one round form, its surface marked with soft curls ---------- */
+CUTS['afro'] = b => {
+  const hi = b.q > 0.6, size = 98 * b.V * lerp(0.76, 1.22, b.L), dots = cells(230), line = curve([[0, 54], [28, 56], [48, 65], [62, 88], [74, 106], [96, 116], [116, 124], [140, 131], [180, 133]]);
+  b.cap({ line, nu: hi ? 96 : 48, nv: hi ? 42 : 20, edge: a => lerp(0.6, 0.5, smooth(20, 80, a)), soft: 0.6, vol: (az, th) => size * lerp(1.1, 0.86, smooth(10, 100, th)), bump: (az, th) => 10 * dots(az, th) - 5, cell: dots, shade: (az, th, t) => lerp(1, 0.8, smooth(0.86, 1, t)) });
 };
+
+/* ---------- Buzz cut: clipped to one even length, a clean line at the forehead and temples ---------- */
+CUTS['buzz-cut'] = b => { b.cap({ line: 'sharp', vol: () => lerp(4, 9, b.L), edge: 0.05, soft: 0.8, den: (az, th) => { const L = LINES.sharp(Math.abs(az)); return smooth(L + 1, L - 9, th) * 0.94; } }); };

@@ -7,7 +7,7 @@ import { lerp, clamp } from './geo.js';
 const PALETTES = [['#ff6b35', '#fff1d6', '#12a594', '#26346e'], ['#ff7eb6', '#fff1d6', '#f2355b', '#8c1f33'], ['#25b7d3', '#ffffff', '#ffd23f', '#26346e'], ['#6a4be0', '#ffd23f', '#ff7eb6', '#23242c'], ['#3fae49', '#fff1d6', '#ff9f1c', '#6b6f3a'], ['#23242c', '#f2355b', '#ffffff', '#565c68'], ['#d9c3a5', '#8a5a3b', '#fff1d6', '#6b6f3a'], ['#ffd23f', '#2f6fed', '#ffffff', '#ff6b35'], ['#c44fd1', '#25b7d3', '#fff1d6', '#26346e'], ['#a5d65a', '#ff7eb6', '#ffffff', '#12a594'], ['#8c1f33', '#d9c3a5', '#ffffff', '#23242c'], ['#9aa0ab', '#ffffff', '#2f6fed', '#23242c']];
 /** natural hair colours that suit each depth of skin, lightest skins first */
 const NATURAL = i => (i < 4 || i === 13 ? [1, 2, 3, 4, 5, 6, 7, 9, 10, 11] : i < 7 || i > 13 ? [0, 1, 2, 3, 4, 5, 9] : [0, 0, 1, 1, 2, 3]);
-const TEXTURED = new Set(['Curly', 'Locs and braids']), LONG = new Set(['Long', 'Locs and braids']);
+const TEXTURED = new Set(['Curly', 'Locs']), LONG = new Set(['Long']), HERS = new Set(['tucked-bob', 'bob-and-tails', 'kiss-curls', 'long-loose-curls']);
 
 /** part: 'all', 'face', 'hair', 'makeup', 'clothes', 'extras' or 'body'. Returns a fresh look; the original is untouched. */
 export function randomLook(part = 'all', from = null, r = Math.random) {
@@ -22,8 +22,8 @@ export function randomLook(part = 'all', from = null, r = Math.random) {
     if (all || part === 'face') L.beard = { style: m && odds(0.4) ? 1 + Math.floor(r() * 13) : 0, color: 'hair', len: G() };
   }
   if (on('hair')) {
-    const fits = HAIR.filter(h => h.id !== 'bald' && (si > 6 && si < 13 ? TEXTURED.has(h.group) || odds(0.4) : h.group !== 'Locs and braids' || odds(0.25)) && (m ? !LONG.has(h.group) && h.id !== 'bob' || odds(0.22) : h.group !== 'Short' || odds(0.25))), pool = fits.length ? fits : HAIR.slice(1), h = pick(pool), bold = odds(0.16), dye = odds(0.24), c = HAIR_COLORS[bold ? 12 + Math.floor(r() * 14) : pick(NATURAL(si))], z = (p, c2) => ({ c: c2 || pick(HAIR_COLORS), a: odds(p) ? R(0.3, 0.9) : 0 });
-    L.hair = { style: h.id, color: c, len: G(0.5, 0.22), vol: G(0.52, 0.24), messy: G(0.42, 0.25), fringe: G(0.5, 0.14), sweep: G(0.5, 0.2), crown: G(0.5, 0.18), side: G(0.5, 0.16), wide: 0.5, back: G(0.5, 0.18), part: G(0.5, 0.14), curl: G(0.5, 0.2), roots: { c: '#15100f', a: bold && odds(0.5) ? R(0.2, 0.6) : 0 }, tips: z(dye ? 0.5 : 0.05), high: z(dye ? 0.4 : 0.12, HAIR_COLORS[Math.min(8, NATURAL(si)[0] + 4)]), streak: z(dye ? 0.35 : 0.04) };
+    const fits = HAIR.filter(h => h.id !== 'bald' && (si > 6 && si < 13 ? TEXTURED.has(h.group) || odds(0.4) : h.group !== 'Locs' || odds(0.25)) && (m ? !LONG.has(h.group) && !HERS.has(h.id) || odds(0.16) : h.group !== 'Short' || odds(0.25))), pool = fits.length ? fits : HAIR.slice(1), h = pick(pool), bold = odds(0.16), dye = odds(0.24), c = HAIR_COLORS[bold ? 12 + Math.floor(r() * 14) : pick(NATURAL(si))], z = (p, c2) => ({ c: c2 || pick(HAIR_COLORS), a: odds(p) ? R(0.3, 0.9) : 0 });
+    L.hair = { style: h.id, color: c, len: G(0.5, 0.22), vol: G(0.52, 0.24), messy: G(0.42, 0.25), fringe: G(0.5, 0.14), sweep: G(0.5, 0.2), crown: G(0.5, 0.18), side: G(0.5, 0.16), wide: 0.5, back: G(0.5, 0.18), part: G(0.5, 0.14), curl: G(0.5, 0.2), roots: { c: '#15100f', a: bold && odds(0.5) ? R(0.2, 0.6) : 0 }, tips: z(dye ? 0.5 : 0.05), high: z(dye ? 0.4 : 0.12, HAIR_COLORS[Math.min(8, NATURAL(si)[0] + 4)]), streak: z(dye ? 0.35 : 0.04), half: { c: pick(HAIR_COLORS), a: h.split || (dye && odds(0.12)) ? 0.5 : 0 } };
   }
   if (on('makeup')) {
     const glam = part === 'makeup' ? 0.9 : f ? 0.8 : 0.1, bold = odds(0.35), warm = ['#b5654a', '#d3a07c', '#a8553c', '#7a1230'], pop = ['#ff7eb6', '#7b3fd0', '#25b7a5', '#2f55e0', '#ffb330', '#e2335f'], c1 = pick(bold ? pop : warm), c2 = pick(bold ? pop : ['#5b2a1f', '#7a1230', '#7d3b2c']); const y = odds(glam);

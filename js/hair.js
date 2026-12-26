@@ -50,7 +50,7 @@ export class Groomer {
   /** How much each hair bone moves a point: nothing at the root, more towards the tip. */
   sway(az, k) { const { head, hair } = this.B; if (k < 0.004) return [[head, 1]]; az = ((az + 540) % 360) - 180; let i = 1; while (i < SWAY.length - 1 && az > SWAY[i][0]) i++; const [a, x] = SWAY[i - 1], [b, y] = SWAY[i], t = (az - a) / (b - a); return [[head, 1 - k], [hair + x, k * (1 - t)], [hair + y, k * t]].filter(w => w[1] > 0.004); }
   /** One vertex. T is the way the hair runs, s a small shift for its highlight. */
-  put(p, n, c, u, v, w, F = [0, 0, 0, 0]) { const i = this.g.vert(p, n, c, u, v, w); (this.g.b.flow ??= []).push(F[0], F[1], F[2], F[3]); return i; }
+  put(p, n, c, u, v, w, F = [0, 0, 0, 0]) { const hf = this.h.half; if (hf?.a > 0.005 && p[0] / (Math.hypot(p[0], p[2]) || 1e-6) < lerp(-1.02, 1.02, hf.a)) { const B = this.base, k = clamp((c[0] + c[1] + c[2] + 0.004) / (B[0] + B[1] + B[2] + 0.004), 0.4, 1.5), H = (this.hf ??= rgb(hf.c)); c = [H[0] * k, H[1] * k, H[2] * k]; } const i = this.g.vert(p, n, c, u, v, w); (this.g.b.flow ??= []).push(F[0], F[1], F[2], F[3]); return i; }
   /** The big soft form under a lock: normals lean towards it so the whole head of hair shades as one. */
   form(p) { const y = p[1] - 0.01; return nrm([p[0] * 1.02, y > 0 ? y : y * 0.22, p[2]]); }
   /** Heights by place from a small table: rows of [down, front, side, back] in mm, blended smoothly between. */

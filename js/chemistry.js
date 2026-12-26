@@ -1,0 +1,4 @@
+// First impressions, shared by the everyday villa and the season.
+const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+/** How two people get on when nobody has written them a story yet: a steady number from who they are. -1..1 */
+export function chemistry(a, b) { const likes = a.likes.filter(x => b.likes.includes(x)).length, draw = a.into.includes(b.who) && b.into.includes(a.who), t = (a.traits.kindness + b.traits.kindness + a.traits.humour + b.traits.humour) / 4, f = (a.traits.drama + b.traits.drama + a.traits.jealousy + b.traits.jealousy) / 4; let h = 7; for (const c of [a.id, b.id].sort().join()) h = (h * 31 + c.charCodeAt(0)) | 0; const luck = ((h >>> 0) % 1000) / 1000; return { warm: clamp(likes * 0.3 + t * 0.7 - f * 0.6 + luck * 0.9 - 0.45, -1, 1), spark: draw ? clamp(0.25 + luck * 0.75 + (a.traits.charm + b.traits.charm) * 0.15) : 0 }; }

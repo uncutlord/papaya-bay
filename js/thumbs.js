@@ -1,0 +1,38 @@
+// Thumbnails drawn by the real character system. Every picture in the creator is the player's own contestant
+// wearing that option. One is rendered at the start of a frame, copied out, and cached.
+import * as THREE from 'three';
+import { Avatar } from './avatar.js';
+import { TOON } from './toon.js';
+
+const N = 288;
+/** Framings: what each kind of thumbnail looks at. f(avatar) gives centre y and height in metres. */
+const FRAMES = {
+  head: a => [a.F.hc - 0.01, 0.78 * a.F.hs, 0.35], hair: a => [a.F.hc - 0.03, 1.02 * a.F.hs, 0.55], back: a => [a.F.hc - 0.06, 1.08 * a.F.hs, 2.6], eyes: a => [a.F.hc + a.HD.eyeY * a.F.hs, 0.27 * a.F.hs, 0.02, a.HD.eyeX * a.F.hs * 0.62], brows: a => [a.F.hc + (a.HD.eyeY + 0.05) * a.F.hs, 0.27 * a.F.hs, 0.02, a.HD.eyeX * a.F.hs * 0.62], nose: a => [a.F.hc + (a.HD.noseY + 0.03) * a.F.hs, 0.28 * a.F.hs, 0.62], mouth: a => [a.F.hc + a.HD.mouthY * a.F.hs, 0.26 * a.F.hs, 0.12], jaw: a => [a.F.hc + (a.HD.mouthY - 0.05) * a.F.hs, 0.62 * a.F.hs, 0.5], ear: a => [a.F.hc + (a.HD.earY - 0.05) * a.F.hs, 0.32 * a.F.hs, 1.15, a.HD.W * a.F.hs * 0.7], face: a => [a.F.hc - 0.05 * a.F.hs, 0.6 * a.F.hs, 0.12], neck: a => [a.F.sh + 0.03, 0.36, 0.1],
+  top: a => [a.F.hip + 0.17, 0.56, 0.3], bottom: a => [a.F.hip * 0.62, 0.62, 0.35], shoes: a => [0.09, 0.3, 0.6], full: a => [a.height / a.F.scale * 0.5, a.height / a.F.scale * 1.1, 0.3], portrait: a => [a.F.hc - 0.08, 1.05 * a.F.hs, 0.28],
+};
+export class Thumbs {
+  constructor() { this.jobs = new Map(); this.cache = new Map(); }
+  init() {
+    this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(16, 1, 0.1, 40); this.hemi = new THREE.HemisphereLight('#f2f6ff', '#dba08d', 2.15); this.key = new THREE.DirectionalLight('#fff3e2', 2.6); this.key.position.set(2.2, 3.4, 5); this.scene.add(this.hemi, this.key);
+  }
+  /** Ask for a picture. o: { make, frame, slot, bg, emo }. done(canvas) is called now if cached, or when it is ready. Returns a cancel function. */
+  ask(key, o, done) {
+    const hit = this.cache.get(key); if (hit) { this.cache.delete(key); this.cache.set(key, hit); done(hit); return () => {}; }
+    const j = this.jobs.get(key) || { key, ...o, subs: new Set() }; j.subs.add(done); this.jobs.set(key, j); return () => { j.subs.delete(done); if (!j.subs.size) this.jobs.delete(key); };
+  }
+  /** Render waiting pictures for up to ms milliseconds. */
+  step(gl, ms = 10) {
+    if (!this.jobs.size || gl.domElement.height < N || gl.domElement.width < N) return; if (!this.scene) this.init(); const t0 = performance.now(), dpr = gl.getPixelRatio(), v = new THREE.Vector2(); gl.getSize(v); const tm = gl.toneMapping, ac = gl.autoClear, keep = [TOON.uRim.value.clone(), TOON.uRimK.value, TOON.uKey.value.clone(), TOON.uKeyC.value.clone()], fill = TOON.uFill.value.clone();
+    TOON.uRim.value.set('#ffdcc4'); TOON.uRimK.value = 0.5; TOON.uKey.value.set(0.34, 0.52, 0.77).normalize(); TOON.uKeyC.value.set('#fff6e6'); TOON.uFill.value.setRGB(0, 0, 0); const sh = gl.shadowMap.autoUpdate; gl.shadowMap.autoUpdate = false; gl.setRenderTarget(null); gl.setViewport(0, 0, N / dpr, N / dpr); gl.setScissor(0, 0, N / dpr, N / dpr); gl.setScissorTest(true); gl.autoClear = true; gl.toneMapping = THREE.NeutralToneMapping;
+    try {
+      for (const j of [...this.jobs.values()]) {
+        const look = j.make(); if (!this.av) { this.av = new Avatar(look, j.slot || 'day', { face: 512, q: 0.7 }); this.scene.add(this.av.group); } const a = this.av; a.set(look, j.slot || 'day'); a.t = 0.3; a.X.nextBlink = 9; a.X.blinkT = a.X.winkT = -1; a.nextGaze = 9; a.gazeT = [0, 0]; a.gaze = [0, 0]; a.pose = 'stand'; a.fresh = true; a.feel_(j.emo || 'Neutral'); a.look3 = null; a.group.rotation.y = 0; a.update(0, true);
+        const [y, h, az, x = 0] = (FRAMES[j.frame] || FRAMES.head)(a), S = a.F.scale, d = h * S / 2 / Math.tan(8 * Math.PI / 180); this.cam.position.set(x * S + Math.sin(az) * d, y * S + d * 0.04, Math.cos(az) * d); this.cam.lookAt(x * S, y * S, 0); this.cam.updateProjectionMatrix(); this.scene.background = new THREE.Color(j.bg || '#dff6f3'); gl.render(this.scene, this.cam);
+        const c = document.createElement('canvas'); c.width = c.height = N / 2; const k = c.getContext('2d'); k.imageSmoothingQuality = 'high'; k.drawImage(gl.domElement, 0, gl.domElement.height - N, N, N, 0, 0, N / 2, N / 2); this.cache.set(j.key, c); if (this.cache.size > 420) this.cache.delete(this.cache.keys().next().value); this.jobs.delete(j.key); for (const f of j.subs) f(c); if (performance.now() - t0 > ms) break;
+      }
+    } finally { gl.setScissorTest(false); gl.setViewport(0, 0, v.x, v.y); gl.setScissor(0, 0, v.x, v.y); gl.toneMapping = tm; gl.autoClear = ac; gl.shadowMap.autoUpdate = sh; [TOON.uRim.value, , TOON.uKey.value, TOON.uKeyC.value].forEach((u, i) => u?.copy?.(keep[i])); TOON.uRimK.value = keep[1]; TOON.uFill.value.copy(fill); }
+  }
+}
+export const thumbs = new Thumbs();
+/** Short fingerprint for cache keys. */
+export const mark = o => { const s = typeof o === 'string' ? o : JSON.stringify(o); let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33) ^ s.charCodeAt(i); return (h >>> 0).toString(36); };

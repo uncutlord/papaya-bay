@@ -70,6 +70,6 @@ export function Game({ name, me, mate, onDone }) {
   const [on, setOn] = useState(false), [score, setScore] = useState(null), I = INFO[name], K = PLAY[name];
   if (score !== null) return h('div', { className: 'play over' }, h('p', { className: 'shout small' }, I[0]), h('p', { className: 'score' }, Math.round(score * 100)), h('p', null, score > 0.85 ? 'That was outrageous. Shelly wants your autograph.' : score > 0.6 ? 'Strong. The deckchairs are impressed.' : score > 0.35 ? 'You finished. That is a real thing you did.' : 'It was brave. Let us say brave.'), h(Btn, { kind: 'big main', onClick: () => onDone(score) }, 'See the results'));
   if (!on) return h('div', { className: 'play intro' }, h('h2', null, I[0]), h('p', null, I[1]), h('p', { className: 'hint' }, I[2]), h('div', { className: 'home-acts' }, h(Btn, { kind: 'big main', icon: 'play', onClick: () => setOn(true) }, 'Start'), h(Btn, { kind: 'big', onClick: () => onDone(0.3 + Math.random() * 0.35) }, 'Sit this one out')));
-  return h(K, { me, mate, done: x => { music.mood(null); setTimeout(() => music.mood(get().mood), 60); setScore(x); } });
+  return h(K, { me, mate, done: x => { music.free(); setScore(x); } });
 }
 export { INFO, FRUIT, Portrait };

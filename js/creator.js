@@ -1,4 +1,5 @@
 // The contestant creator: a stage on top, everything you can change below.
+import { music } from './music.js';
 import { HOUSE } from './models.js';
 import { h, useState, useEffect, useRef, useMemo, Icon, Btn, Range, Swatches, Thumb, Portrait, Sheet, chips, useS, set, toast, get, mark, sfx } from './ui.js';
 import { edit, undo, redo, keepDraft, at, save } from './store.js';
@@ -69,6 +70,7 @@ function Presets({ onClose }) {
 }
 const VIEWS = [['auto', 'Follow'], ['head', 'Face'], ['full', 'Full body'], ['hair', 'Hair']];
 export function Creator() {
+  useEffect(() => { music.place(); music.mood('cosy'); }, []);
   const d = useS(s => s.draft), tab = useS(s => s.tab), sub = useS(s => s.sub), slot = useS(s => s.slot), past = useS(s => s.past.length), next = useS(s => s.next.length), view = useS(s => s.view), light = useS(s => s.light), tall = useS(s => s.tall), menu = useS(s => s.menu), searching = useS(s => s.searching), find = useS(s => s.find), pinned = useS(s => s.pinned), [presets, setPresets] = useState(false), [all, setAll] = useState(false), scroller = useRef(null), T = TABS.find(t => t.id === tab) || TABS[0], U = T.subs.find(s => s.id === sub) || T.subs[0];
   useEffect(() => { scroller.current?.scrollTo?.(0, 0); }, [tab, sub]); useEffect(() => { const k = e => { if (/INPUT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'range') return; if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); } if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); } }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
   const pop = m => set({ menu: menu === m ? null : m }), hold = v => () => set({ compare: v }), grids = U.items.some(i => i.t === 'grid') && !U.items.some(i => i.hair) && U.items.length > 1, strips = grids && !all;

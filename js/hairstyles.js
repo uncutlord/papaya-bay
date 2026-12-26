@@ -1,4 +1,4 @@
-// The haircuts on offer, in the order of the style grid. How each one is drawn lives in cuts.js and cuts-a.js to cuts-f.js.
+// The haircuts on offer, in the order of the style grid. How each one is drawn lives in cuts.js and cuts-a.js to cuts-g.js.
 import { CUTS } from './kit.js';
 import './cuts.js';
 import './cuts-a.js';
@@ -7,6 +7,7 @@ import './cuts-c.js';
 import './cuts-d.js';
 import './cuts-e.js';
 import './cuts-f.js';
+import './cuts-g.js';
 
 export const HAIR = [];
 const BY = {}, ORDER = ['Short', 'Medium', 'Long', 'Curly', 'Locs'];
@@ -57,6 +58,7 @@ style('feathered', 'Feathered', 'Medium', 'feathered seventies swept back centre
 style('soft-bowl', 'Soft bowl cut', 'Short', 'bowl cut mushroom wispy fringe');
 style('mop-top', 'Mop top', 'Short', 'mop top sixties flicks over the ears');
 style('long-loose-curls', 'Long loose curls', 'Curly', 'long loose curls big spirals', { cover: true });
+style('wild-curls', 'Long wild curls', 'Curly', 'long wild curly wavy tendrils spirals rock middle part', { cover: true, feel: 'Long' });
 
 /** Styles from earlier versions, matched to the closest one of today, so old characters keep their character. */
 const OLD = { 'textured-crop': 'short-spikes', 'messy-wavy-fringe': 'curled-tips', curtains: 'flicked-curtains', 'side-swept': 'open-side-fringe', 'long-layers': 'flipped-long', 'shoulder-layers': 'flipped-wolf', 'curly-taper': 'big-cloud', 'long-braids': 'shaggy-locs', 'medium-locs': 'shaggy-locs', 'high-ponytail': 'side-tail', 'long-waves': 'wavy-bangs', 'long-straight': 'long-side-part', bob: 'tucked-bob', 'slicked-back': 'feathered', 'fluffy-middle-part': 'fluffy-part', 'straight-bangs': 'stepped-bangs', 'shoulder-curls': 'long-loose-curls', 'modern-mullet': 'flipped-wolf', 'fluffy-fringe': 'mop-top',

@@ -8,6 +8,7 @@ import { Life } from './life.js';
 import { Fx } from './fx.js';
 import { thumbs } from './thumbs.js';
 import { get, set, listen } from './store.js';
+import { music } from './music.js';
 import { on } from './bus.js';
 import { TABS } from './menu.js';
 import { babble } from './sound.js';
@@ -26,7 +27,7 @@ class Engine {
   /** Build everything in small steps so the page keeps breathing. */
   async prepare(small) {
     this.small = small; const people = get().cast, step = async (n, k) => { set({ note: n, progress: k }); await wait(); }; await step('Setting up the studio', 0.04); this.studio = new Studio(); if (small) this.studio.key.shadow.mapSize.set(1024, 1024); this.root.add(this.studio.root); this.fx = new Fx(); this.root.add(this.fx.mesh); this.ed = new Avatar(people[0].look, 'day', { face: small ? 768 : 1024, q: 1 }); this.studio.root.add(this.ed.group);
-    await step('Filling the pool', 0.12); this.island = new Island(small); this.root.add(this.island.root); this.life = new Life(this.island, people, { small, slot: 'night' }); this.life.fx = this.fx; this.island.root.add(this.life.root); for (let i = 0; i < people.length; i++) { await step('Doing hair: ' + (people[i].name.split(' ')[0] || 'someone new'), 0.22 + 0.72 * i / people.length); this.life.add(people[i]); }
+    await step('Filling the pool', 0.12); this.island = new Island(small); this.root.add(this.island.root); this.life = new Life(this.island, people, { small, slot: 'night' }); this.life.fx = this.fx; this.life.heard = (r, [e, k]) => { const s = get(); if (this.stage && !this.stage.roam || s.screen === 'home') return; const d = r.pos.distanceTo(this.v); music.feel(e, k, s.follow === r.p.id ? 1 : s.follow ? (d < 2.2 ? 0.7 : 0) : d < 5 ? 0.62 : 0); }; this.island.root.add(this.life.root); for (let i = 0; i < people.length; i++) { await step('Doing hair: ' + (people[i].name.split(' ')[0] || 'someone new'), 0.22 + 0.72 * i / people.length); this.life.add(people[i]); }
     this.mode = null; this.tour = 0; this.bind(); set({ progress: 1, note: '', ready: true });
   }
   bind() {
@@ -96,7 +97,7 @@ class Engine {
     this.beat -= dt; if (this.beat <= 0) { this.turn = !this.turn; this.beat = 2.6; const [x, y, px] = this.turn ? [a, m, p] : [m, a, q], S = { chat: [['Happy', 'Excited', 'Confused', 'Sarcastic'], ['Happy', 'Extremely happy', 'Neutral', 'Confused'], 'talk', ['laugh', 'note', 'what']], flirt: [['Flirty', 'Confident', 'Shy'], ['Shy', 'In love', 'Embarrassed'], pick(['talk', 'blowkiss', 'flirt']), ['heart', 'lips', 'spark']], row: [['Angry', 'Furious', 'Betrayed'], ['Annoyed', 'Sarcastic', 'Angry'], 'argue', ['anger', 'shock']] }[T.scene]; x.feel_(pick(S[0]), s.emo.k); y.feel_(pick(S[1]), s.emo.k); x.say(2); x.play(S[2], 2.6); y.play(T.scene === 'row' ? 'crossed' : 'listen', 2.6); for (let i = 0; i < 9; i++) setTimeout(() => babble(px.voice, T.scene === 'row' ? 0.5 : 0), i * 200); this.fx.emit(pick(S[3]), x.face(new THREE.Vector3(), 0.5), { n: T.scene === 'flirt' ? 3 : 1, size: 0.16, rise: 0.3 }); } m.wind = a.wind; m.update(dt);
   }
   /* ---------- island ---------- */
-  goTo(name, snap) { const P = PLACES[name]; if (!P) return; set({ place: name, follow: null }); this.want = P; const [az, pol, d] = P.cam, h = 2 * d * Math.tan(19 * Math.PI / 180); this.rig.to({ x: P.at[0], y: P.at[1], z: P.at[2], az, pol, h, w: h * 0.86 }, snap); }
+  goTo(name, snap) { const P = PLACES[name]; if (!P) return; music.place(name); set({ place: name, follow: null }); this.want = P; const [az, pol, d] = P.cam, h = 2 * d * Math.tan(19 * Math.PI / 180); this.rig.to({ x: P.at[0], y: P.at[1], z: P.at[2], az, pol, h, w: h * 0.86 }, snap); }
   villa(dt, s, cam, W, H, rect) {
     const R = this.rig, home = s.screen === 'home'; if (home) rect = W > H * 1.3 && H < 520 ? { x: W * 0.3, y: 0, w: W * 0.7, h: H * 0.6 } : { x: 0, y: Math.min(rect.y, H * 0.17), w: W, h: Math.max(rect.h, H * 0.46) }; else if (H < 520 && rect.w > W * 0.8) rect = { ...rect, h: Math.max(rect.h, H * 0.64) }; R.fov = 34; R.far = 900; R.floor = 0.25; R.lim = { pol: [0.45, 1.42], zoom: [0.35, 1.5] }; R.rate = home ? 1.1 : 3.4; if (s.screen === 'show' && !this.stage) return; if (this.island.mood !== s.mood && !home) { this.island.setMood(s.mood); this.life.setMood(s.mood); }
     if (home) { if (!this.tour) { this.tour = 1; R.to({ x: 10.6, y: 0.95, z: 2.7, az: -0.5, pol: 1.16, h: 4.6, w: 4.7 }, true); } R.b.az = -0.12 + Math.sin(this.t * 0.07 - 1.2) * 0.42; }

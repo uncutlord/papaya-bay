@@ -1,5 +1,6 @@
 // The hair room: one plain backdrop, every angle, every head, every light. What you see here is what the villa gets.
-import { h, useS, useState, Btn, Icon, Range, Swatches, Thumb, chips, set, get, toast, mark, sfx } from './ui.js';
+import { music } from './music.js';
+import { h, useS, useState, useEffect, Btn, Icon, Range, Swatches, Thumb, chips, set, get, toast, mark, sfx } from './ui.js';
 import { openDraft, edit } from './store.js';
 import { SKIN, HAIR_COLORS, OPT, baseLook } from './looks.js';
 import { HAIR, HAIR_GROUPS } from './hairstyles.js';
@@ -15,6 +16,7 @@ export const openSalon = (look, back) => { const l = structuredClone(look || bas
 const put = p => set(s => ({ room: { ...s.room, ...p } })), hair = p => put({ look: { ...get().room.look, hair: { ...get().room.look.hair, ...p } } }), face = p => put({ look: { ...get().room.look, face: { ...get().room.look.face, ...p } } });
 
 export function Salon() {
+  useEffect(() => { music.place(); music.mood('cosy'); }, []);
   const r = useS(s => s.room), [tab, setTab] = useState('style'), [group, setGroup] = useState('All'), draft = useS(s => !!s.draft), l = r.look, base = { ...l, acc: { ...l.acc, head: { ...l.acc.head, s: 0 }, glasses: { ...l.acc.glasses, s: 0 } } }, sig = mark([base.skin, base.face, { ...base.hair, style: 0 }]);
   const list = HAIR.filter(x => group === 'All' || x.group === group), i = HAIR.findIndex(x => x.id === l.hair.style), step = d => { sfx('tick'); hair({ style: HAIR[(i + d + HAIR.length) % HAIR.length].id }); };
   return h('main', { className: 'salon' + (r.four ? ' four' : '') },

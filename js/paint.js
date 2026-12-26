@@ -63,15 +63,15 @@ export function paintSkin(c, size, look, HD, fringe = []) {
   // the planes of the face, washed in very lightly: warmth where blood is near, a cooler turn under the cheekbone and at the temples, light on the forms that face the sky
   const deep = blend(look.skin, dk ? '#1c0a06' : '#8f3f28', dk ? 0.5 : 0.42), lite = blend(look.skin, '#fff0dc', dk ? 0.22 : 0.42), mw = clamp(look.face.masc ?? 0.5), ty = -(HD.tipY ?? HD.noseY) * PX, jawX = HD.round(HD.atY(HD.mouthY).w * 0.97, HD.mouthY) * PX;
   for (const s of [-1, 1]) {
-    glow(c, s * ex * 1.16, ck - 4, 88, 60, warm, dk ? 0.09 : 0.1);
-    c.save(); c.translate(s * (jawX * 0.9), ck + 34); c.rotate(s * 0.62); glow(c, 0, 0, 78, 30, deep, lerp(0.16, 0.3, mw)); c.restore();                            // under the cheekbone
-    glow(c, s * (jawX * 0.98), ey - 66, 46, 78, deep, 0.14);                                                                                               // temple
-    c.save(); c.translate(s * (ex + 38), ck - 34); c.rotate(-s * 0.42); glow(c, 0, 0, 62, 24, lite, dk ? 0.12 : 0.2); c.restore();                                          // top of the cheekbone
-    c.save(); c.translate(s * 21, lerp(ey, ty, 0.42)); c.rotate(-s * 0.14); glow(c, 0, 0, 12, 52, deep, s > 0 ? 0.26 : 0.14); c.restore();                       // sides of the nose
-    glow(c, s * (ex - 40), ey - 14, 26, 34, deep, 0.2);                                                                                                 // inner corners of the eyes
-    glow(c, s * 24, ty + 6, 12, 10, deep, 0.24);                                                                                                       // wings of the nose
+    glow(c, s * ex * 1.24, ck + 2, 62, 46, warm, dk ? 0.2 : 0.24); // rosy cheeks
+    c.save(); c.translate(s * (jawX * 0.9), ck + 34); c.rotate(s * 0.62); glow(c, 0, 0, 78, 30, deep, lerp(0.02, 0.09, mw)); c.restore();                            // under the cheekbone
+    glow(c, s * (jawX * 0.98), ey - 66, 46, 78, deep, 0.05);                                                                                               // temple
+    c.save(); c.translate(s * (ex + 38), ck - 34); c.rotate(-s * 0.42); glow(c, 0, 0, 62, 24, lite, dk ? 0.07 : 0.1); c.restore();                                          // top of the cheekbone
+    c.save(); c.translate(s * 21, lerp(ey, ty, 0.42)); c.rotate(-s * 0.14); glow(c, 0, 0, 10, 30, deep, s > 0 ? 0.05 : 0.02); c.restore();                       // sides of the nose
+    glow(c, s * (ex - 40), ey - 14, 26, 34, deep, 0.04);                                                                                                 // inner corners of the eyes
+    glow(c, s * 20, ty + 6, 12, 10, deep, 0.05);                                                                                                       // wings of the nose
   }
-  glow(c, 0, ty - 6, 30, 22, warm, dk ? 0.1 : 0.12); glow(c, -2, lerp(ey, ty, 0.5), 7, 46, lite, 0.36); glow(c, -4, ty - 12, 11, 9, lite, 0.5); glow(c, 0, ty + 21, 30, 9, deep, 0.26); glow(c, 0, my + 40, 40, 11, deep, 0.24); glow(c, 0, my + 66, 30, 17, lite, 0.22); glow(c, 0, my - 25, 7, 13, deep, 0.2); glow(c, 0, ey - 118, 92, 34, lite, 0.2);
+  glow(c, 0, ty - 4, 26, 20, warm, dk ? 0.1 : 0.13); glow(c, -3, ty - 11, 9, 8, lite, 0.4); glow(c, 0, ty + 15, 22, 7, deep, 0.12); glow(c, 0, my + 36, 34, 9, deep, 0.05); glow(c, 0, ey - 118, 92, 34, lite, 0.14);
   // base makeup
   if (M.contour > 0) for (const s of [-1, 1]) { const a = M.contour * 0.5, k = blend(look.skin, '#4a2018', 0.6); glow(c, s * 178, ck + 46, 74, 46, k, a); glow(c, s * 150, my + 24, 80, 34, k, a * 0.7); glow(c, s * 24, ny - 34, 11, 52, k, a * 0.8); glow(c, s * 150, -188, 90, 42, k, a * 0.7); }
   if (M.highlight > 0) { const a = M.highlight * 0.6, k = blend(look.skin, '#ffe9c8', dk ? 0.3 : 0.55); for (const s of [-1, 1]) { c.save(); c.translate(s * (ex + 44), ck - 24); c.rotate(-s * 0.45); glow(c, 0, 0, 46, 14, k, a); c.restore(); } glow(c, 0, ny - 30, 7, 30, k, a * 0.8); glow(c, 0, my - 24, 16, 7, k, a * 0.8); }
@@ -93,8 +93,8 @@ export function paintSkin(c, size, look, HD, fringe = []) {
     const under = x => { x = Math.abs(x); let i = 1; while (i < J.length - 1 && J[i][0] < x) i++; const a = J[i - 1], b = J[i]; return a && b ? lerp(a[1], b[1], clamp((x - a[0]) / (b[0] - a[0] || 1))) : low; };
     /** How thick the growth is at a spot, 0 to 1. */
     const den = (x, y) => { const u = Math.abs(x) / jaw, lip = Math.hypot(x / 62, (y - my) / 24), top = lerp(lerp(my + 4, my - 74, smooth(0.5, 1.02, u)), ey + 8, smooth(1.08, 1.32, u)), side = smooth(top - 6, top + 26, y) * smooth(1.46, 1.34, u) * lerp(0.62, 1, smooth(0.5, 0.95, u)), tash = smooth(74, 52, Math.abs(x)) * smooth(my - 44, my - 32, y) * smooth(my - 10, my - 20, y) * (Math.abs(x) < 5 ? 0.45 : 1), chin = smooth(60, 34, Math.abs(x)) * smooth(my + 22, my + 40, y); return lip < 1.02 ? 0 : Math.max(side, tash * 0.95, chin) * smooth(low + 4, low - 14, y) * smooth(under(x) + 3, under(x) - 12, y) * smooth(far[0] + 8, far[0] - 22, Math.abs(x)); };
-    for (let y = ey; y < low; y += 11) for (let x = -jaw * 1.46; x <= jaw * 1.46; x += 11) { const d = den(x, y); if (d > 0.03) glow(c, x, y, 13, 13, shadow, d * lerp(0.07, 0.2, D0)); }
-    c.save(); c.strokeStyle = hair; for (const [w, a, n] of [[0.9, 0.5, 1500], [1.3, 0.62, 1000], [1.7, 0.7, 420]]) { c.lineWidth = w; c.globalAlpha = a * lerp(0.45, 1, D0); c.beginPath(); for (let i = 0; i < n * lerp(0.8, 2.4, D0); i++) { const x = (r() * 2 - 1) * jaw * 1.46, y = lerp(ey, low, r()); if (r() > den(x, y)) continue; const l = 2.6 + r() * 3.6, k = x / jaw * 0.8 + (r() - 0.5) * 0.7; c.moveTo(x, y); c.quadraticCurveTo(x + k * l * 0.2, y + l * 0.6, x + k * l * 0.9, y + l); } c.stroke(); } c.restore();
+    for (let y = ey; y < low; y += 11) for (let x = -jaw * 1.46; x <= jaw * 1.46; x += 11) { const d = den(x, y); if (d > 0.03) glow(c, x, y, 13, 13, shadow, d * lerp(0.08, 0.24, D0)); }
+    c.save(); c.strokeStyle = hair; for (const [w, a, n] of [[1.2, 0.34, 520], [1.7, 0.42, 420]]) { c.lineWidth = w; c.globalAlpha = a * lerp(0.45, 1, D0); c.beginPath(); for (let i = 0; i < n * lerp(0.8, 2.4, D0); i++) { const x = (r() * 2 - 1) * jaw * 1.46, y = lerp(ey, low, r()); if (r() > den(x, y)) continue; const l = 2.6 + r() * 3.6, k = x / jaw * 0.8 + (r() - 0.5) * 0.7; c.moveTo(x, y); c.quadraticCurveTo(x + k * l * 0.2, y + l * 0.6, x + k * l * 0.9, y + l); } c.stroke(); } c.restore();
   }
   if (fringe.line) {
     // roots: the hairline is made of short strokes growing out of the skin, over a breath of the hair's colour

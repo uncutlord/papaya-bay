@@ -15,10 +15,10 @@ export const MODELS = {
     fits: { swim: fit(4, '#12a594', 0, 2, '#12a594', 0, 0, '#8a5a3b'), day: fit(2, '#fff1d6', 0, 5, '#26346e', 0, 2, '#ffffff'), night: fit(18, '#8c1f33', 0, 6, '#8c1f33', 0, 1, '#f5c542') }, idle: 2, walk: 2 }) },
   m: { id: 'luca', who: 'm', name: 'Luca Ferrante', age: 28, job: 'Boat builder', look: look({
     skin: '#c98a5e', ink: 0.42, ears: 0.6, face: { earOut: 0.8, shape: 13, size: 0.52, masc: 0.82, cheeks: 0.44, jaw: 0.5, chin: 0.52, chinW: 0.56, bone: 0.48 },
-    eyes: { style: 1, size: 0.54, w: 0.52, h: 0.42, gap: 0.54, y: 0.45, tilt: 0.46, lid: 0.72, iris: 0.58, pupil: 0.42, hi: 0, shine: 0.34, corner: 0.12, low: 0.42, color: '#7a5228' },
-    brows: { style: 15, thick: 0.72, len: 0.5, arch: 0.42, y: 0.28, tilt: 0.52, gap: 0.42 }, nose: { style: 11, size: 0.5, width: 0.52, height: 0.42, line: 0.46, y: 0.48 },
-    mouth: { style: 7, size: 0.5, width: 0.42, thick: 0.36, bow: 0.42, curve: 0.5, y: 0.46, tone: 0.62, hi: 0.12, shade: 0.62 },
-    details: { stubble: 0.5, bags: 0.12 }, hair: { style: 'jagged-fringe', color: '#1c181b', len: 0.5, vol: 0.5, messy: 0.4 }, body: { height: 0.68, build: 0.52, shoulders: 0.66, waist: 0.45, hips: 0.4, legs: 0.56, curve: 0.12 },
+    eyes: { style: 1, size: 0.62, w: 0.52, h: 0.58, gap: 0.54, y: 0.45, tilt: 0.46, lid: 0.58, iris: 0.58, pupil: 0.42, hi: 0, shine: 0.34, corner: 0.12, low: 0.42, color: '#7a5228' },
+    brows: { style: 15, thick: 0.72, len: 0.5, arch: 0.42, y: 0.28, tilt: 0.52, gap: 0.42 }, nose: { style: 1, size: 0.5, width: 0.46, height: 0.42, line: 0.46, y: 0.48 },
+    mouth: { style: 0, size: 0.5, width: 0.56, thick: 0.4, curve: 0.52, y: 0.48 },
+    details: { stubble: 0, bags: 0 }, hair: { style: 'jagged-fringe', color: '#1c181b', len: 0.5, vol: 0.5, messy: 0.4 }, body: { height: 0.68, build: 0.52, shoulders: 0.66, waist: 0.45, hips: 0.4, legs: 0.56, curve: 0.12 },
     fits: { swim: fit(5, '#ffffff', 0, 1, '#f2355b', 4, 0, '#8a5a3b', { bc2: '#fff1d6' }), day: fit(3, '#12a594', 5, 8, '#d9c3a5', 0, 2, '#ffffff', { tc2: '#fff1d6', bc2: '#c6ad8b' }), night: fit(16, '#23242c', 0, 6, '#565c68', 0, 5, '#8a5a3b') }, idle: 0, walk: 1 }) },
 };
 /** What the creator offers to start from. */

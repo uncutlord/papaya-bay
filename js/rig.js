@@ -31,7 +31,7 @@ export function solve(fn, t, a) {
   s.feet = (l, r = l) => { o.feet = [l, r]; };
   /** Hand target. x is outward for either hand. space: 'head' (head units), 'chest', 'hips' or 'body' (metres). */
   s.hand = (side, space, p, v = {}) => { if (side !== 'R') H[0] = { space, p, ...v }; if (side !== 'L') H[1] = { space, p, ...v }; if (space === 'head') o.hold = 1; };
-  fn(s, t, a);
+  fn(s, t, a); E[I.armL * 3 + 2] += F.out; E[I.armR * 3 + 2] -= F.out;
   const q = Array.from({ length: N }, (_, i) => (E[i * 3] || E[i * 3 + 1] || E[i * 3 + 2] ? qeul(E[i * 3], E[i * 3 + 1], E[i * 3 + 2]) : ID)); o.q = q;
   if (H[0] || H[1]) {
     const hp = add(R[0], o.hip), hq = q[0], sp = add(hp, qrot(hq, sub(R[1], R[0]))), sq = qmul(hq, q[1]), cp = add(sp, qrot(sq, sub(R[2], R[1]))), cq = qmul(sq, q[2]), np = add(cp, qrot(cq, sub(R[3], R[2]))), nq = qmul(cq, q[3]), dp = add(np, qrot(nq, sub(R[4], R[3]))), dq = qmul(nq, q[4]), ci = qinv(cq);

@@ -66,10 +66,10 @@ export class Chores {
 
   /* ---------- doing it ---------- */
   /** They have got there. */
-  settled(r, at) { const j = at.job; r.wait = 1e4; r.brief = undefined; j.n = 0; j.end = j.t === 'found' ? 2.4 : R(...(LONG[j.t] || [3, 4])); if (j.talk && !this.L.talks.includes(j.talk)) return this.finish(r, 0.5); if (j.t === 'write' && this.near(r)) sfx('scribble'); }
+  settled(r, at) { const j = at.job; r.wait = 1e4; if (j.t === 'out') { r.brief = undefined; return; } r.brief = undefined; j.n = 0; j.end = j.t === 'found' ? 2.4 : R(...(LONG[j.t] || [3, 4])); if (j.talk && !this.L.talks.includes(j.talk)) return this.finish(r, 0.5); if (j.t === 'write' && this.near(r)) sfx('scribble'); }
   /** One frame of whatever it is. */
   step(r, at, dt) {
-    const { D, T, L } = this, j = at.job, id = r.p.id, x = j.it && T.get(j.it), was = j.n; j.n += dt; const past = t => was < t && j.n >= t; if (j.it && !x) return this.finish(r);
+    if (at.job.t === 'out') return; const { D, T, L } = this, j = at.job, id = r.p.id, x = j.it && T.get(j.it), was = j.n; j.n += dt; const past = t => was < t && j.n >= t; if (j.it && !x) return this.finish(r);
     if (j.t === 'write') { if (this.near(r) && Math.floor(j.n / 1.7) !== Math.floor(was / 1.7)) sfx('scribble'); if (past(1)) { const n = T.write(id, j.p); if (j.p.sent) n.sent = 1; j.it = n.id; if (this.near(r)) { T.know(n); this.show?.(n, r, 'write'); } this.tell('writing', id); } }
     if (j.t === 'read' && past(1.9)) this.reveal(r, at, x); if (j.t === 'look' && past(1.6)) this.mull(r, x); if (j.t === 'slip') { const q = at.to; if (q && past(0.35) && q.pos.distanceTo(r.pos) > 1.7) { r.at = { ...at, job: null }; r.wait = 0.2; if (j.n0 > 3) x.how = 'mail'; return; } }
     if (j.t === 'tear' && Math.floor(j.n / 0.65) !== Math.floor(was / 0.65)) { L.fx?.emit('confetti', r.av.face(undefined, -0.32), { n: 5, burst: 0.4, rise: 0.3, fall: 1.3, size: 0.05, life: 1.3, spread: 0.12 }); if (this.near(r)) sfx('paper'); } if (j.t === 'snap' || j.t === 'film') this.shooting(r, at, was, past);

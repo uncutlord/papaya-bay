@@ -63,6 +63,7 @@ void main() {
   vec3 d = normalize( vDir ), c = pbSky( d ); float s = max( dot( d, normalize( uSun ) ), 0.0 );
   c += uSunCol * ( pow( s, 7.0 ) * 0.22 + pow( s, 60.0 ) * 0.35 ) * ( 1.0 - uNight * 0.55 );
   float disc = smoothstep( 0.9985, 0.9991, s ); c = mix( c, uSunCol * ( 2.6 - uNight * 1.2 ), disc );
+  if ( uNight > 0.03 && d.y > 0.01 ) { float el = asin( min( d.y, 1.0 ) ), ce = max( cos( el ), 0.12 ), row = floor( el * 25.0 ), n = floor( 150.0 * ce ); vec2 g = vec2( ( atan( d.z, d.x ) / 6.2831853 + 0.5 ) * n, el * 25.0 ), i = vec2( floor( g.x ), row ), f = fract( g ) - 0.5; float h = pbHash( i + 3.7 ); if ( h > 0.36 ) { vec2 o = ( vec2( pbHash( i + 11.3 ), pbHash( i + 27.9 ) ) - 0.5 ) * 0.7; float big = pow( ( h - 0.36 ) / 0.64, 3.5 ), z = 0.05 + 0.09 * big, k = smoothstep( z, z * 0.25, length( f - o ) ); c += mix( vec3( 1.0, 0.93, 0.82 ), vec3( 0.8, 0.9, 1.0 ), pbHash( i + 5.1 ) ) * k * ( 0.5 + 0.9 * big ) * ( 0.72 + 0.28 * sin( uTime * ( 1.0 + 2.5 * h ) + h * 90.0 ) ) * uNight * smoothstep( 0.02, 0.22, d.y ); } }
   if ( d.y > 0.015 ) { vec2 p = d.xz / ( d.y + 0.16 ) * 1.05 + vec2( uTime * 0.008, 0.0 ); float n = pbFbm( p * 1.1 ), m = smoothstep( 0.5, 0.72, n ) * uCloud * smoothstep( 0.015, 0.12, d.y ); float lit = smoothstep( 0.0, 0.16, n - pbFbm( p * 1.1 + normalize( uSun ).xz * 0.22 ) + 0.06 ); vec3 cc = mix( mix( uMid, uHor, 0.55 ) * 0.92, mix( vec3( 1.0 ), uSunCol, 0.45 ) * mix( 1.12, 0.5, uNight * uNight ), lit ); c = mix( c, cc, m * mix( 0.9, 0.55, uNight ) ); }
   gl_FragColor = vec4( c, 1.0 );${OUT}}` });
 }

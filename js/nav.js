@@ -32,6 +32,9 @@ export class Nav {
   link(a, b, pts) { let l = 0; for (let i = 1; i < pts.length; i++) l += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); this.links.push({ a, b, pts: pts.map(p => [p[0], p[1]]), l }); }
   /** The zone somebody is in: the one with open floor closest to them. */
   at(x, z) { let best = null, bd = 1e9; for (const q of this.zones) { if (!q.has(x, z, 3)) continue; const c = q.open(x, z); if (!c) continue; const p = q.spot(c), d = Math.hypot(p[0] - x, p[1] - z); if (d < bd - 0.05) { bd = d; best = q; } } if (best) return best; for (const q of this.zones) { const b = q.box, d = Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - z, 0, z - b[3])); if (d < bd) { bd = d; best = q; } } return best; }
+  /** Something stands here for a while. Gives back what clear needs to take it away again. */
+  block(x, z, r) { const out = []; for (const q of this.zones) { if (!q.has(x, z, 1)) continue; const n = Math.ceil(r / C), [a, b] = q.cell(x, z); for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) { const p = a + i, o = b + j; if (p < 0 || o < 0 || p >= q.nx || o >= q.nz || Math.hypot(q.x0 + p * C - x, q.z0 + o * C - z) > r) continue; const k = o * q.nx + p; if (!q.g[k]) { q.g[k] = 2; out.push([q, k]); } } } return out; }
+  clear(L) { for (const [q, k] of L || []) if (q.g[k] === 2) q.g[k] = 0; }
   /** Nearest spot on open floor. */
   open(x, z) { const q = this.at(x, z), c = q?.open(x, z, 40); return c ? q.spot(c) : null; }
   path(ax, az, bx, bz) {

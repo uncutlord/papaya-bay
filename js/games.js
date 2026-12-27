@@ -7,6 +7,7 @@ import { POOL_Y } from './villa.js';
 import { music } from './music.js';
 import { clamp, lerp } from './geo.js';
 import { toon } from './toon.js';
+import { questions } from './knowing.js';
 
 const pick = a => a[Math.random() * a.length | 0], mix = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
 const INFO = { floats: ['Float Dash', 'Seven floats. Hop when the marker is in the green. Yellow is a wobble, red is a swim.', 'Tap Hop, or press the space bar.'], smoothie: ['Smoothie Rush', 'Watch the order, then add the fruit in the same order. It gets longer every time.', 'Tap the fruit, or press 1 to 6.'], dance: ['Dance Off', 'Hit each step as it reaches the line. Keep a streak going and the moves get bigger.', 'Tap the three pads, or press the left, down and right arrows.'], quiz: ['Pillow Talk Quiz', 'Five questions about one person. Everybody is listening, including them.', 'Tap your answer.'] };
@@ -55,10 +56,6 @@ function Dance({ me, done }) {
 }
 
 /* ---------- Pillow Talk Quiz ---------- */
-const TRAIT = { charm: 'Charming', honesty: 'Honest', loyalty: 'Loyal', drama: 'Dramatic', confidence: 'Confident', jealousy: 'Jealous', kindness: 'Kind', humour: 'Funny' };
-export function questions(S, id) {
-  const p = S.P[id], O = Object.values(S.P).filter(x => x.id !== id), n = S.name(id), q = [], other = (f, bad) => mix([...new Set(O.map(f).filter(x => x && x !== bad))]).slice(0, 2), add = (t, good, bad) => { if (good && bad.length > 1) q.push({ t, good, L: mix([good, ...bad.slice(0, 2)]) }); }; add(`What does ${n} do for a living?`, p.job, other(x => x.job, p.job)); add(`What does ${n} say far too often?`, p.line && `“${p.line}”`, other(x => x.line && `“${x.line}”`, `“${p.line}”`)); if (p.likes.length) add(`Which of these is ${n} into?`, pick(p.likes), mix(['Stargazing', 'Surfing', 'Baking', 'Dancing', 'Gaming', 'Vinyl', 'Fashion', 'Plants', 'Gym', 'Books', 'Magic', 'Skating', 'Cooking', 'Hiking', 'Painting', 'Karaoke'].filter(x => !p.likes.includes(x)))); add(`How old is ${n}?`, String(p.age), mix([p.age - 2, p.age + 3, p.age + 1, p.age - 3].filter(x => x > 20)).slice(0, 2).map(String)); const T = Object.entries(p.traits).sort((a, b) => b[1] - a[1]); add(`What would friends call ${n} first?`, TRAIT[T[0][0]], T.slice(-3).map(x => TRAIT[x[0]])); const L = S.in().filter(x => x !== id).sort((a, b) => S.rel(id, b).like + S.rel(id, b).spark - S.rel(id, a).like - S.rel(id, a).spark); if (L.length > 3) add(`Who does ${n} like most in here?`, S.name(L[0]), mix(L.slice(2)).slice(0, 2).map(x => S.name(x))); const m = S.in().filter(x => x !== id).sort((a, b) => S.rel(id, b).mad - S.rel(id, a).mad)[0]; if (m && S.rel(id, m).mad > 0.25) add(`Who is ${n} cross with?`, S.name(m), mix(L.filter(x => x !== m)).slice(0, 2).map(x => S.name(x))); return mix(q).slice(0, 5);
-}
 function Quiz({ me, mate, done }) {
   const Q = useRef(questions(show, mate)).current, [i, setI] = useState(0), [got, setGot] = useState(null), S = useRef({ ok: 0 }).current; useEffect(() => { engine.stage.set([me, mate], 'fire', { form: 'two', keep: 1 }); }, []); const q = Q[i]; if (!q) return null;
   const tap = a => { if (got) return; const ok = a === q.good, st = engine.stage; setGot(a); if (ok) { S.ok++; sfx('good'); st.fx('heart', mate, 3); st.feel(mate, 'Extremely happy', 0.9); st.pose(mate, 'joy', 1.6); } else { sfx('bad'); st.fx('sweat', me, 2); st.feel(mate, 'Annoyed', 0.8); st.pose(mate, 'crossed', 1.8); st.feel(me, 'Embarrassed', 0.8); } st.cut({ k: 'on', a: ok ? mate : me }); setTimeout(() => { if (i + 1 >= Q.length) { show.shift(mate, me, { like: 0.03 * (S.ok - 2), trust: 0.025 * (S.ok - 2) }); done(clamp(S.ok / Q.length)); } else { setGot(null); setI(i + 1); engine.stage?.cut({ k: 'two' }); } }, 1700); };

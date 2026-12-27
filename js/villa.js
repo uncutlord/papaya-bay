@@ -1,26 +1,20 @@
 // The island: every wall, bed, stool, lamp and palm, plus where baymates can stand, sit, sleep and walk.
 // x runs left to right, z runs from the jungle (minus) to the sea (plus), one unit is one metre.
 import { Geo, lerp, clamp, smooth, mix, shade, rng, TAU } from './geo.js';
+import { SEA, beach, terrainY } from './land.js';
+import { floor, groundY } from './ground.js';
+export { SEA, terrainY, groundY };
 
-export const SEA = -0.95, FLOOR = 0.12, POOL_Y = -0.1;
+export const FLOOR = 0.12, POOL_Y = -0.1;
 export const POOL = { x: -1.5, z: 2.3 }, FIRE = { x: 10.6, z: 3.4 }, TUB = { x: -10.4, z: -1.7 }, DOCK = { x: -10, z0: 9.6, z1: 22 }, SHELL = { x: -13.6, z: 2.4 }, BAR = { x: 12.6, z: -2.35 };
 const C = { white: '#fff7ec', cream: '#ffe9cc', coral: '#ff7a63', teal: '#17a39c', mango: '#ffb330', pink: '#ff9dba', wood: '#c08350', dark: '#8a5530', terra: '#db6b43', leaf: '#3f9d4a', stone: '#e8d9c4', ink: '#2b2536', aqua: '#9fe3df' };
 
 /** Pool outline: distance from the pool centre to its edge at angle a. */
 export const poolR = a => { const c = Math.cos(a), s = Math.sin(a), d = Math.abs(Math.atan2(Math.sin(a - 1.72), Math.cos(a - 1.72))), e = Math.abs(Math.atan2(Math.sin(a + 1.2), Math.cos(a + 1.2))); return 1 / Math.sqrt((c / 5.5) ** 2 + (s / 2.65) ** 2) * (1 - 0.2 * Math.exp(-((d / 0.42) ** 2))) * (1 + 0.1 * Math.exp(-((e / 0.5) ** 2))); };
 export const inPool = (x, z, pad = 0) => { const dx = x - POOL.x, dz = z - POOL.z; return Math.hypot(dx, dz) < poolR(Math.atan2(dz, dx)) + pad; };
-const beachY = z => (z < 9 ? -0.52 : lerp(-0.52, -1.03, clamp((z - 9) / 7)) - Math.max(0, z - 16) * 0.16);
-const nz = (x, z) => Math.sin(x * 0.31 + 1.7) * Math.cos(z * 0.27 - 0.6) + 0.5 * Math.sin(x * 0.73 - z * 0.51 + 2.1);
-export function terrainY(x, z) {
-  const ax = Math.abs(x), back = smooth(-17, -36, z) * 8.5, side = smooth(20, 40, ax) * 6 * smooth(16, -2, z);
-  const land = -0.12 + Math.max(back, side) * (1 + 0.16 * nz(x, z)) + (ax > 17 || z < -15 ? 0.14 * nz(x * 2.2, z * 2.2) : 0), b = beachY(z + 0.35 * nz(x * 0.7, 3)) + smooth(30, 52, ax) * 5 * smooth(26, 10, z);
-  return lerp(land, b, smooth(6.6, 8.6, z));
-}
-/** Walking height at a point. */
-export function groundY(x, z) {
-  if (Math.abs(x - DOCK.x) < 1.15 && z > DOCK.z0 || (Math.abs(x - DOCK.x) < 2.6 && z > 18.6)) return lerp(beachY(z), -0.42, smooth(DOCK.z0, DOCK.z0 + 0.9, z));
-  if (z < -5) return FLOOR; if (z < -4.7) return lerp(0, FLOOR, (-4.7 - z) / 0.3); if (z <= 7.9) return 0; if (z < 9.1) return lerp(0, beachY(9.1), (z - 7.9) / 1.2); return beachY(z);
-}
+const beachY = z => beach(15 - z);
+// what people walk on here: rooms, the step down, the terrace, the steps to the sand and the dock
+floor(-14.3, -13.3, 14.3, -4.95, FLOOR); floor(-14.3, -5, 14.3, -4.65, FLOOR, 0); floor(-16.4, -4.9, 16.4, 7.95, 0); floor(-3.6, 7.9, 3.6, 9.3, 0, beachY(9.3)); floor(DOCK.x - 1.15, DOCK.z0, DOCK.x + 1.15, DOCK.z0 + 0.9, beachY(DOCK.z0), -0.42); floor(DOCK.x - 1.15, DOCK.z0 + 0.85, DOCK.x + 1.15, 18.7, -0.42); floor(DOCK.x - 2.6, 18.6, DOCK.x + 2.6, 22.3, -0.42);
 
 /** What is where. Spots: [x, z, facing, pose, seat height]. Facing 0 looks at the sea. */
 export const PLACES = {
@@ -61,7 +55,8 @@ export function buildVilla() {
   U('stone'); // terrace edge, low wall and steps down to the sand
   for (const [a, b] of [[-16, -3.6], [3.6, 16]]) { const w = b - a, x = (a + b) / 2; g.box(x, -0.95, 8.12, w, 1.32, 0.42, { r: 0.05, c: C.stone }); g.box(x, 0.36, 8.12, w + 0.06, 0.08, 0.54, { r: 0.035, c: C.white }); solid(x, 8.12, w, 0.6); }
   for (let i = 0; i < 4; i++) g.box(0, -0.98, 8.1 + i * 0.32, 7.2, 0.98 - i * 0.135, 0.34, { r: 0.035, c: mix(C.stone, C.white, 0.4) });
-  for (const s of [-1, 1]) { g.box(s * 16.1, -0.95, 1.5, 0.42, 1.2, 13, { r: 0.05, c: C.stone }); solid(s * 16.2, 1.5, 0.7, 13.4); g.box(s * 16.1, 0.24, 1.5, 0.54, 0.08, 13.1, { r: 0.035, c: C.white }); }
+  for (const s of [-1, 1]) for (const [a, b] of [[-5, -3.85], [-1.35, 8]]) { const m = (a + b) / 2, d = b - a; U('stone').box(s * 16.1, -0.95, m, 0.42, 1.2, d, { r: 0.05, c: C.stone }); solid(s * 16.2, m, 0.7, d + 0.1); g.box(s * 16.1, 0.24, m, 0.54, 0.08, d + 0.1, { r: 0.035, c: C.white }); }
+  for (const s of [-1, 1]) { for (const z of [-3.95, -1.25]) { U('stone').box(s * 16.1, 0, z, 0.5, 1.15, 0.5, { r: 0.05, c: C.white }); U('glow').ball(s * 16.1, 1.36, z, 0.17, 0.19, 0.17, { c: '#ffd9a0', su: 12, sv: 9 }); lamp(s * 16.1, 1.4, z); round(s * 16.1, z, 0.34); } }
 
   /* ---------- the building ---------- */
   const H = 2.95, WALL = 0.2; U('plaster'); g.ao = [F, 0.9, 0.8];
@@ -151,14 +146,12 @@ export function buildVilla() {
 
   /* ---------- planting ---------- */
   const palms = [], bushes = [], blooms = [];
-  for (const [x, z, s, l] of [[-15.4, -3.4, 1.1, 0.3], [15.9, 7.3, 0.9, -0.1], [-15.6, 8.9, 1.15, 0.35], [16.8, 10.4, 1.2, -0.2], [-6.5, 9.6, 0.95, 0.2], [14.6, 12.6, 1.0, -0.25], [-18.5, 2, 1.3, 0.3], [18.6, 1, 1.25, -0.25], [-17.5, -9, 1.35, 0.25], [17.4, -8, 1.3, -0.3], [-6.2, -19.5, 1.7, 0.15], [4.2, -20, 1.75, -0.1], [15.5, -19, 1.6, -0.2], [-16.5, -18, 1.6, 0.2], [-22, 7, 1.3, 0.4], [22.5, 8, 1.35, -0.4], [21, -4, 1.4, -0.2], [-22, -5, 1.45, 0.2], [9.5, -21, 1.8, 0.1], [-24, 13, 1.15, 0.5], [24, 14, 1.2, -0.5]]) { palms.push([x, terrainY(x, z), z, s, l, r() * TAU]); if (Math.abs(x) < 16.4 && z > -5) round(x, z, 0.32); }
+  for (const [x, z, s, l] of [[15.9, 7.3, 0.9, -0.1], [-15.6, 8.9, 1.15, 0.35], [16.8, 10.4, 1.2, -0.2], [-6.5, 9.6, 0.95, 0.2], [14.6, 12.6, 1.0, -0.25], [-6.2, -19.5, 1.7, 0.15], [4.2, -20, 1.75, -0.1], [15.3, -19.4, 1.6, -0.2], [-16.5, -19.4, 1.6, 0.2], [9.5, -21, 1.8, 0.1]]) { palms.push([x, terrainY(x, z), z, s, l, r() * TAU]); if (Math.abs(x) < 16.4 && z > -5) round(x, z, 0.32); }
   const bush = (x, z, s, y) => bushes.push([x, y ?? (Math.abs(x) < 16 && z < 8 && z > -5 ? 0 : terrainY(x, z)), z, s, r() * TAU, r()]);
-  for (let i = 0; i < 60; i++) { const s = r() < 0.5 ? -1 : 1; bush(s * (17 + r() * 9), lerp(-12, 9.4, r()), 0.8 + r() * 0.9); } for (let i = 0; i < 70; i++) bush(lerp(-30, 30, r()), -18.6 - r() * 14, 1.2 + r() * 1.6); for (let i = 0; i < 9; i++) for (const s of [-1, 1]) bush(s * (4.4 + i * 1.35), 8.72 + r() * 0.24, 0.5 + r() * 0.22, -0.52);
-  for (const [x, z, s] of [[-15.3, -4.2, 0.7], [15.4, -4.3, 0.75], [15.4, 0.4, 0.7], [-15.5, 7.4, 0.6], [6.9, 7.4, 0.5], [-8.1, 7.4, 0.5], [15.4, 7.5, 0.6]]) { bush(x, z, s); round(x, z, 0.45); }
+  for (let i = 0; i < 26; i++) bush(lerp(-15, 15, r()), -18.6 - r() * 5, 1.1 + r() * 1.2); for (let i = 0; i < 9; i++) for (const s of [-1, 1]) bush(s * (4.4 + i * 1.35), 8.72 + r() * 0.24, 0.5 + r() * 0.22, -0.52);
+  for (const [x, z, s] of [[15.4, 0.4, 0.7], [-15.5, 7.4, 0.6], [6.9, 7.4, 0.5], [-8.1, 7.4, 0.5], [15.4, 7.5, 0.6]]) { bush(x, z, s); round(x, z, 0.45); }
   for (const [x, y, z, w, h, n] of [[-14.1, 2.9, -5.2, 1.6, 0.9, 60], [14.1, 2.9, -5.2, 1.5, 0.9, 55], [6.2, 3.0, -5, 0.8, 0.5, 26], [-5.2, 3.0, -5, 0.8, 0.5, 26], [-0.4, 3.0, -5, 0.7, 0.4, 20], [-3.6, 4.2, -11.7, 1.4, 0.7, 40], [2.0, 4.2, -11.7, 1.4, 0.7, 40], [8, 4.7, -13, 1.8, 0.7, 40], [-8.9, 6.1, -13, 1.6, 0.8, 40]]) for (let i = 0; i < n; i++) { const a = r() * TAU, q = Math.sqrt(r()); blooms.push([x + Math.cos(a) * q * w, y + Math.sin(a) * q * h - Math.abs(Math.cos(a) * q) * 0.45, z + (r() - 0.3) * 0.55, 0.12 + r() * 0.1, r() * TAU, r()]); }
   for (const [x, z, s] of [[-7.8, -3.9, 1.15], [4.9, -3.95, 1.05], [8.4, 7.0, 1.0], [-9.6, 7.1, 1.1]]) { plant(x, 0, z, s, 10); round(x, z, 0.34); contact(x, z, 0.5 * s, 0.5 * s); }
-  // rocks by the water
-  U('stone'); for (let i = 0; i < 34; i++) { const s = r() < 0.5 ? -1 : 1, x = s * (17 + r() * 15), z = 12 + r() * 6, q = 0.4 + r() * 1.1; g.at(x, terrainY(x, z), z, () => g.surf(9, 6, (u, v) => { const a = u * TAU, b = v * Math.PI, k = 1 + 0.22 * Math.sin(a * 3 + i) + 0.15 * Math.sin(b * 5 + i); return [Math.sin(b) * Math.sin(a) * q * k, Math.cos(b) * q * 0.62 * k, Math.sin(b) * Math.cos(a) * q * 0.9 * k]; }, { c: mix('#b9a48e', '#8d7b70', r()), wrap: true })); }
   return { g, solids, lamps, palms, bushes, blooms, shades };
 }
 
@@ -184,11 +177,5 @@ export function buildBush(kind) {
   const g = new Geo(), r = rng(kind * 31 + 9); g.use('leaf');
   if (kind === 0) for (let i = 0; i < 16; i++) { const a = i * 2.39996, q = i / 16; leafBlade(g, [0, 0.05, 0], a, 0.65 + 0.4 * r(), lerp(1.25, 0.35, q), 0.17 + 0.05 * r(), mix('#2f8f4a', '#8fce5a', r() * 0.75), 4, 0.75); }
   else { for (let i = 0; i < 30; i++) { const k = i + 0.5, b = Math.acos(1 - k / 30), a = i * 2.39996, o = [Math.sin(b) * Math.cos(a) * 0.3, Math.cos(b) * 0.36 + 0.12, Math.sin(b) * Math.sin(a) * 0.3]; leafBlade(g, o, a, 0.32 + 0.12 * r(), Math.cos(b) * 1.1 + 0.1, 0.1, mix('#2a8245', '#74c057', r()), 3, 0.6); } for (let i = 0; i < 7; i++) { const b = Math.acos(1 - (i + 0.5) / 9), a = i * 2.39996 + 1, p = [Math.sin(b) * Math.cos(a) * 0.55, Math.cos(b) * 0.55 + 0.2, Math.sin(b) * Math.sin(a) * 0.55]; for (let k = 0; k < 5; k++) leafBlade(g, [p[0], p[1] + 0.02, p[2]], k / 5 * TAU, 0.13, 0.5, 0.05, i % 2 ? '#ff5f8f' : '#ff8a5a', 1, 0.8); } }
-  return g;
-}
-/** Land and sea bed as one height field, coloured by what grows there. */
-export function buildTerrain() {
-  const g = new Geo(), nx = 110, nzz = 84; const X = u => { const t = u * 2 - 1; return 62 * Math.sign(t) * Math.abs(t) ** 1.45; }, Z = v => lerp(-58, 46, v < 0.5 ? 0.5 - 0.5 * (1 - v * 2) ** 1.25 : 0.5 + 0.5 * (v * 2 - 1) ** 1.25);
-  g.use('sand').surf(nx, nzz, (u, v) => { const x = X(u), z = Z(v), under = Math.abs(x) < 16.05 && z > -17 && z < 8.1 ? 1.4 : 0; return [x, terrainY(x, z) - under, z]; }, { open: true, flip: true, wrap: false, uv: (u, v, p) => [p[0] / 3, -p[2] / 3], c: (u, v, p) => { const [x, y, z] = p, n = 0.5 + 0.5 * nz(x * 1.7, z * 1.9), grass = mix('#7cc65a', '#3f9a4a', n), sand = mix('#ffe2ae', '#f6cf92', n), wet = mix(sand, '#c99e6a', smooth(-0.8, -1.02, y)); const t = Math.max(smooth(8.2, 6.4, z), smooth(0.2, 1.4, y)); return mix(wet, grass, t); } });
   return g;
 }

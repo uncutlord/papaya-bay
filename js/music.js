@@ -9,7 +9,7 @@ import { Conductor, inWords } from './conductor.js';
 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), jit = v => (Math.random() * 2 - 1) * v, LEVEL = 0.95;
 /** A place: how close the sea is, and how much livelier it is than elsewhere. */
-const SPOT = { beach: [1.9, 0], dock: [2.1, -0.02], pool: [1, 0.05], bar: [0.9, 0.08], gym: [0.7, 0.1], fire: [1, 0.03], lounge: [0.45, 0], kitchen: [0.45, 0.02], bedroom: [0.35, -0.1], dressing: [0.35, 0], shell: [0.5, -0.05] };
+const SPOT = { beach: [1.9, 0], dock: [2.1, -0.02], pool: [1, 0.05], bar: [0.9, 0.08], gym: [0.7, 0.1], fire: [1, 0.03], lounge: [0.45, 0], kitchen: [0.45, 0.02], bedroom: [0.35, -0.1], dressing: [0.35, 0], shell: [0.5, -0.05], hideaway: [0.35, -0.06], blue: [0.35, -0.1], bath: [0.35, 0], balcony: [0.9, -0.02], garden: [1, 0], dining: [0.45, 0.03], games: [0.45, 0.08], snug: [0.35, -0.08], roof: [0.9, 0.06], grill: [1, 0.05], bonfire: [1.8, 0.02], sandcastle: [2, 0], hammocks: [1.8, -0.06], frame: [1.8, 0], paddle: [2.2, 0], volley: [1.7, 0.1], cart: [1.6, 0.03], shack: [1.5, 0.06], eastsun: [1.8, 0], bouncy: [2, 0.12], slide: [2, 0.12], rafts: [2.1, 0.06], marina: [2.1, -0.02], skis: [2.2, 0.12], cruiser: [2.2, 0.04] };
 /** Where each chord instrument likes to sit. */
 const SEAT = { uke: 67, gtr: 59, ep: 61, acc: 64, brs: 63, pizz: 64, str: 62, piano: 59, pad: 60, choir: 61, lead: 67 }, RINGS = new Set(['uke', 'gtr', 'lead', 'ep', 'piano']);
 /** A tune with its text taken apart, done once. */

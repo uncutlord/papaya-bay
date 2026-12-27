@@ -2,11 +2,18 @@
 import * as THREE from 'three';
 import { toGeometry } from './avatar.js';
 import { TOON as RIM, PLAIN } from './toon.js';
-import { rng, TAU, lerp } from './geo.js';
+import { rng, TAU, lerp, clamp } from './geo.js';
+import { GRID, heights, SEA } from './land.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), Col = c => new THREE.Color(c);
 /** One set of uniforms drives sky, sea, pool, leaves and fire together. */
-export const U = { uTime: { value: 0 }, uSun: { value: V3(0.5, 0.7, 0.5) }, uSunCol: { value: Col('#fff1d0') }, uTop: { value: Col('#3fa9f0') }, uMid: { value: Col('#9fdcff') }, uHor: { value: Col('#fff0d8') }, uNight: { value: 0 }, uCloud: { value: 1 }, uSea: { value: Col('#ffffff') }, uParty: { value: 0 } };
+export const U = { uTime: { value: 0 }, uSun: { value: V3(0.5, 0.7, 0.5) }, uSunCol: { value: Col('#fff1d0') }, uTop: { value: Col('#3fa9f0') }, uMid: { value: Col('#9fdcff') }, uHor: { value: Col('#fff0d8') }, uNight: { value: 0 }, uCloud: { value: 1 }, uClear: { value: 0 }, uSea: { value: Col('#ffffff') }, uParty: { value: 0 }, uBed: { value: null }, uBedAt: { value: new THREE.Vector4(GRID.x, GRID.z, 1 / (GRID.s * GRID.nx), 1 / (GRID.s * GRID.nz)) } };
+/** The sea bed as a picture: red is the whole depth, green the last bit before the waterline, finer. */
+function bedTexture() { const n = GRID.nx * GRID.nz, d = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { const y = heights[i] - SEA; d[i * 4] = clamp((y + 8) / 8) * 255; d[i * 4 + 1] = clamp((y + 0.6) / 1.2) * 255; d[i * 4 + 3] = 255; } const t = new THREE.DataTexture(d, GRID.nx, GRID.nz); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }
+const BED = `
+uniform sampler2D uBed; uniform vec4 uBedAt;
+float pbBed( vec2 p ) { vec4 t = texture2D( uBed, ( p - uBedAt.xy ) * uBedAt.zw + 0.5 * uBedAt.zw * ${GRID.s.toFixed(1)} ); return ( t.g > 0.02 && t.g < 0.98 ) ? t.g * 1.2 - 0.6 : ( t.g >= 0.98 ? 0.6 : t.r * 8.0 - 8.0 ); }
+`;
 
 export const MOODS = {
   morning: { sun: '#ffeccb', sunI: 3.1, dir: [0.62, 0.72, 0.62], sky: '#cbe9ff', gnd: '#ffcf9e', hemi: 1.75, fill: 0.55, fillC: '#bfe3ff', top: '#2f9be8', mid: '#8fd6ff', hor: '#fff2dc', glow: 0.85, night: 0, sea: '#ffffff', rim: '#ffe2c4', rimK: 0.5, lamp: 0, cloud: 1 },
@@ -59,15 +66,14 @@ void main() {
   if ( d.y > 0.015 ) { vec2 p = d.xz / ( d.y + 0.16 ) * 1.05 + vec2( uTime * 0.008, 0.0 ); float n = pbFbm( p * 1.1 ), m = smoothstep( 0.5, 0.72, n ) * uCloud * smoothstep( 0.015, 0.12, d.y ); float lit = smoothstep( 0.0, 0.16, n - pbFbm( p * 1.1 + normalize( uSun ).xz * 0.22 ) + 0.06 ); vec3 cc = mix( mix( uMid, uHor, 0.55 ) * 0.92, mix( vec3( 1.0 ), uSunCol, 0.45 ) * mix( 1.12, 0.5, uNight * uNight ), lit ); c = mix( c, cc, m * mix( 0.9, 0.55, uNight ) ); }
   gl_FragColor = vec4( c, 1.0 );${OUT}}` });
 }
-const SEA_COMMON = { uTime: U.uTime, uSun: U.uSun, uSunCol: U.uSunCol, uTop: U.uTop, uMid: U.uMid, uHor: U.uHor, uNight: U.uNight, uCloud: U.uCloud, uSea: U.uSea };
+const SEA_COMMON = { uTime: U.uTime, uSun: U.uSun, uSunCol: U.uSunCol, uTop: U.uTop, uMid: U.uMid, uHor: U.uHor, uNight: U.uNight, uCloud: U.uCloud, uSea: U.uSea, uBed: U.uBed, uBedAt: U.uBedAt, uClear: U.uClear };
 export function seaMaterial() {
-  return new THREE.ShaderMaterial({ name: 'pbSea', transparent: true, fog: false, uniforms: SEA_COMMON,
-    vertexShader: `uniform float uTime; varying vec3 vW;
-void main() { vec3 p = position; float o = smoothstep( 15.0, 30.0, p.z ); p.y += ( sin( p.x * 0.32 + uTime * 0.9 ) * 0.05 + sin( p.z * 0.5 - uTime * 1.15 + p.x * 0.12 ) * 0.08 + sin( ( p.x + p.z ) * 1.05 + uTime * 1.6 ) * 0.02 ) * mix( 0.3, 1.0, o ) + 0.035 * sin( uTime * 0.7 ); vW = p; gl_Position = projectionMatrix * modelViewMatrix * vec4( p, 1.0 ); }`,
-    fragmentShader: `varying vec3 vW; uniform vec3 uSea;${SKYFN}${NOISE}
+  U.uBed.value ??= bedTexture(); return new THREE.ShaderMaterial({ name: 'pbSea', transparent: true, fog: false, uniforms: SEA_COMMON,
+    vertexShader: `uniform float uTime; varying vec3 vW;${BED}
+void main() { vec3 p = position; float o = smoothstep( -0.4, -3.0, pbBed( p.xz ) ); p.y += ( sin( p.x * 0.32 + uTime * 0.9 ) * 0.05 + sin( p.z * 0.5 - uTime * 1.15 + p.x * 0.12 ) * 0.08 + sin( ( p.x + p.z ) * 1.05 + uTime * 1.6 ) * 0.02 ) * mix( 0.3, 1.0, o ) + 0.035 * sin( uTime * 0.7 ); vW = p; gl_Position = projectionMatrix * modelViewMatrix * vec4( p, 1.0 ); }`,
+    fragmentShader: `varying vec3 vW; uniform vec3 uSea; uniform float uClear;${SKYFN}${NOISE}${BED}
 void main() {
-  vec2 p = vW.xz; float zz = p.y + 0.35 * ( sin( p.x * 0.217 + 1.7 ) * 0.9801 + 0.5 * sin( p.x * 0.511 + 0.57 ) );
-  float bed = zz < 16.0 ? mix( -0.52, -1.03, clamp( ( zz - 9.0 ) / 7.0, 0.0, 1.0 ) ) : -1.03 - ( zz - 16.0 ) * 0.16; float depth = max( vW.y - bed, 0.0 ); float dist = distance( cameraPosition, vW );
+  vec2 p = vW.xz; float depth = vW.y - pbBed( p ); if ( depth < -0.12 ) discard; depth = max( depth, 0.0 ); float dist = distance( cameraPosition, vW );
   float fade = 1.0 / ( 1.0 + dist * 0.035 ); vec2 q = p * 0.9; float e = 0.35; float n0 = pbNoise( q + vec2( uTime * 0.35, uTime * 0.2 ) ) + 0.5 * pbNoise( q * 2.3 - uTime * 0.5 ), nx = pbNoise( q + vec2( e + uTime * 0.35, uTime * 0.2 ) ) + 0.5 * pbNoise( ( q + vec2( e, 0.0 ) ) * 2.3 - uTime * 0.5 ), nz = pbNoise( q + vec2( uTime * 0.35, e + uTime * 0.2 ) ) + 0.5 * pbNoise( ( q + vec2( 0.0, e ) ) * 2.3 - uTime * 0.5 );
   vec3 N = normalize( vec3( ( n0 - nx ) * 0.9 * fade, 1.0, ( n0 - nz ) * 0.9 * fade ) ), Vv = normalize( cameraPosition - vW );
   vec3 c = mix( vec3( 0.30, 0.86, 0.78 ), vec3( 0.03, 0.60, 0.70 ), smoothstep( 0.05, 1.1, depth ) ); c = mix( c, vec3( 0.012, 0.27, 0.50 ), smoothstep( 1.0, 5.5, depth ) ); c *= uSea; c *= 0.92 + 0.16 * n0;
@@ -75,7 +81,7 @@ void main() {
   vec3 H = normalize( normalize( uSun ) + Vv ); float g = pow( max( dot( N, H ), 0.0 ), 220.0 ); c += uSunCol * g * 1.6; c += uSunCol * smoothstep( 0.86, 0.98, n0 * 0.72 ) * pow( max( dot( N, H ), 0.0 ), 14.0 ) * 0.7;
   float edge = depth + ( pbNoise( p * 1.7 + uTime * 0.25 ) - 0.5 ) * 0.1; float foam = 1.0 - smoothstep( 0.015, 0.07, edge ); float w = fract( depth * 2.1 + uTime * 0.13 + pbNoise( p * 0.5 ) * 0.5 ); foam += smoothstep( 0.9, 0.98, w ) * ( 1.0 - smoothstep( 0.1, 0.75, depth ) ) * smoothstep( 0.35, 0.65, pbNoise( p * 2.4 - uTime * 0.3 ) );
   c = mix( c, mix( vec3( 1.0 ), uSea, 0.55 ), clamp( foam, 0.0, 1.0 ) * 0.92 ); float a = clamp( mix( 0.12, 0.97, smoothstep( 0.0, 1.0, depth ) ) + foam * 0.8, 0.0, 1.0 ) * smoothstep( 0.0, 0.02, depth );
-  c = mix( c, uHor, smoothstep( 70.0, 330.0, dist ) * 0.92 ); gl_FragColor = vec4( c, a );${OUT}}` });
+  c = mix( c, uHor, smoothstep( 70.0 + uClear * 330.0, 330.0 + uClear * 1100.0, dist ) * 0.92 ); gl_FragColor = vec4( c, a );${OUT}}` });
 }
 export function poolMaterial(bubbly = 0) {
   return new THREE.ShaderMaterial({ name: 'pbPool', transparent: true, fog: false, depthWrite: false, uniforms: { ...SEA_COMMON, uBubbly: { value: bubbly } },
@@ -136,10 +142,10 @@ export function applyMood(L, mood, party = 0) {
 export const liveMood = name => { const m = MOODS[name]; return { sun: Col(m.sun), sunI: m.sunI, dir: V3(...m.dir), sky: Col(m.sky), gnd: Col(m.gnd), hemi: m.hemi, fill: m.fill, fillC: Col(m.fillC), top: Col(m.top), mid: Col(m.mid), hor: Col(m.hor), glow: m.glow, night: m.night, sea: Col(m.sea), rim: Col(m.rim), rimK: m.rimK, lamp: m.lamp, cloud: m.cloud }; };
 export function mixMood(cur, name, t) { const to = liveMood(name); for (const k in to) { const v = cur[k]; if (typeof v === 'number') cur[k] = lerp(v, to[k], t); else v.lerp(to[k], t); } return cur; }
 
-/** Sea surface as a grid that is fine near the beach and coarse at the horizon. */
+/** Sea surface as a grid all round the island: fine near the shore, coarse at the horizon. */
 export function seaGeometry() {
-  const nx = 70, nz = 60, P = [], I = []; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const u = i / nx * 2 - 1, v = j / nz; P.push(420 * Math.sign(u) * Math.abs(u) ** 2.2, 0, 11.5 + 420 * v ** 2.4); }
-  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1; I.push(a, c, b, b, c, c + 1); }
+  const n = 96, P = [], I = [], f = t => (Math.abs(t) < 0.72 ? t / 0.72 * 118 : Math.sign(t) * (118 + 420 * ((Math.abs(t) - 0.72) / 0.28) ** 1.8)); for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) P.push(f(i / n * 2 - 1), 0, -20 + f(j / n * 2 - 1));
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + 1, c = a + n + 1; I.push(a, c, b, b, c, c + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(I), 1)); return g;
 }
 export const fanGeometry = (pts, y) => { const P = [0, y, 0], I = []; let cx = 0, cz = 0; for (const p of pts) { cx += p[0] / pts.length; cz += p[1] / pts.length; } P[0] = cx; P[2] = cz; pts.forEach(p => P.push(p[0], y, p[1])); for (let i = 0; i < pts.length; i++) I.push(0, 1 + (i + 1) % pts.length, 1 + i); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(I), 1)); return g; };

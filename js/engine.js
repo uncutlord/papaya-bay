@@ -17,6 +17,7 @@ import { clamp } from './geo.js';
 import { PLAIN } from './toon.js';
 import { Stage } from './stage.js';
 import { Ghosts } from './ghosts.js';
+import { AREAS } from './places.js';
 
 const wait = () => new Promise(r => setTimeout(r, 0)), pick = a => a[Math.random() * a.length | 0];
 /** Screens with the villa at sunset behind them and everybody round the fire. */
@@ -24,6 +25,9 @@ export const FRONT = new Set(['home', 'games', 'cast', 'people']), ISLAND = new 
 export const EYEWORK = new Set(['eyes', 'brows', 'lashes', 'liner', 'shadow']);
 /** Camera framings around one contestant: [centre height, metres shown, angle]. */
 const SHOTS = { head: a => [a.F.hc - 0.02, 1.13 * a.F.hs], hair: a => [a.F.hc - 0.03, 1.3 * a.F.hs, 0.55], eyes: a => [a.F.hc + a.HD.eyeY * a.F.hs, 0.64 * a.F.hs, 0.12], nose: a => [a.F.hc + a.HD.noseY * a.F.hs, 0.62 * a.F.hs, 0.6], mouth: a => [a.F.hc + a.HD.mouthY * a.F.hs, 0.62 * a.F.hs, 0.12], jaw: a => [a.F.hc - 0.12 * a.F.hs, 0.84 * a.F.hs, 0.4], ear: a => [a.F.hc - 0.04 * a.F.hs, 0.8 * a.F.hs, 1.0], neck: a => [a.F.sh + 0.05, 0.62, 0.15], body: a => [a.height / a.F.scale * 0.5, a.height / a.F.scale * 1.14, 0.25], full: a => [a.height / a.F.scale * 0.5, a.height / a.F.scale * 1.14, 0.25], legs: a => [a.F.hip * 0.66, 0.72, 0.35], feet: a => [0.12, 0.46, 0.6], emote: a => [a.height / a.F.scale * 0.6, a.height / a.F.scale * 0.9, 0.15] };
+
+/** The whole island at once: [x, y, z, metres across]. */
+const MAP = [0, 0, 8, 104];
 
 class Engine {
   constructor() { this.root = new THREE.Group(); this.rig = new Rig(); this.free = null; this.t = 0; this.cost = 0; this.cast = []; this.err = null; this.v = new THREE.Vector3(); this.finger = null; this.small = false; }
@@ -44,10 +48,10 @@ class Engine {
   get locked() { return get().screen === 'show' && !!this.stage && !this.stage.roam; }
   /** Free time: look around from wherever somebody is standing. */
   roam(r, place) { const near = r && !r.off; this.goTo(place || (near ? this.life.whereabouts(r) : this.life.busiest())); if (near && !place) this.rig.to({ x: this.want.at[0] * 0.4 + r.pos.x * 0.6, z: this.want.at[2] * 0.4 + r.pos.z * 0.6 }); }
-  /** An angle on somebody with no parasol, roof or wall in the way. */
+  /** An angle on somebody with no parasol, roof, wall or other person in the way. */
   angle(p, yaw, pol = 1.22, h = 3.1) {
-    const d = h / 2 / Math.tan(17 * Math.PI / 180), up = Math.cos(pol) * d, out = Math.sin(pol) * d, S = this.island.v.shades, hit = az => { for (let t = 0.2; t < 1.12; t += 0.08) { const X = p.x + Math.sin(az) * out * t, Z = p.z + Math.cos(az) * out * t, Y = p.y + 0.85 + up * t; if (S.some(([x, z, r, y]) => Y > y - 0.45 && Y < y + 0.4 && Math.hypot(X - x, Z - z) < r + 0.2)) return true; } return false; };
-    const L = p.z < -4.7 ? [0.3, -0.3, 0, 0.6, -0.6] : [0.45, -0.45, 0.9, -0.9, 1.4, -1.4, 2, -2, 2.7].map(o => yaw + o); return L.find(a => !hit(a)) ?? L[0];
+    const d = h / 2 / Math.tan(17 * Math.PI / 180), up = Math.cos(pol) * d, out = Math.sin(pol) * d, S = this.island.v.shades.filter(q => Math.hypot(q[0] - p.x, q[1] - p.z) < 8), Q = this.life.list.filter(r => !r.off && r.pos !== p && Math.hypot(r.pos.x - p.x, r.pos.z - p.z) < 6), hit = az => { for (let t = 0.2; t < 1.12; t += 0.08) { const X = p.x + Math.sin(az) * out * t, Z = p.z + Math.cos(az) * out * t, Y = p.y + 0.85 + up * t; const wide = Math.max(0, 1 - t) * h * 0.3; if (S.some(([x, z, r, y]) => Y > y - 0.45 && Y < y + 0.4 && Math.hypot(X - x, Z - z) < r + 0.2 + wide)) return true; if (t > 0.25 && Q.some(r => Math.hypot(X - r.pos.x, Z - r.pos.z) < 0.5 && Math.abs(Y - r.pos.y - 0.8) < 0.8)) return true; } return false; };
+    const L = p.z < -4.7 && p.z > -13.3 && Math.abs(p.x) < 34.5 ? [0.3, -0.3, 0, 0.6, -0.6] : [0.45, -0.45, 0.9, -0.9, 1.4, -1.4, 2, -2, 2.7].map(o => yaw + o); return L.find(a => !hit(a)) ?? L[0];
   }
   at(dy = 0) { return this.ed.face(this.v, dy).clone(); }
   /** They notice every change you make. */
@@ -64,9 +68,9 @@ class Engine {
   frame(dt, gl, scene, cam, W, H) {
     const s = get(); if (!s.ready) return; dt = Math.min(dt, 0.08); this.t += dt; const m = ISLAND.has(s.screen) ? 'island' : 'studio', rect = this.free || { x: 0, y: 0, w: W, h: H }; if (m !== this.mode) { this.mode = m; this.studio.root.visible = m === 'studio'; this.island.root.visible = m === 'island'; scene.fog = m === 'island' ? this.island.fog : null; this.shot = null; this.fx.list.length = 0; this.fresh = true; }
     if (s.screen !== this.screen) { this.screen = s.screen; this.enter(s); this.shot = null; }
-    if (s.screen !== 'hair') { this.studio.yaw = this.studio.tone = undefined; this.studio.gain = 1; if (this.copies) this.copies.root.visible = this.sheet.visible = false; this.ed.group.visible = true; } if (m === 'studio') s.screen === 'hair' ? this.salon(dt, s, cam, W, H, rect) : s.screen === 'test' ? this.lab(dt, s, cam, W, H, rect) : this.create(dt, s, cam, W, H, rect); else { this.stage?.clock(dt); this.island.close = this.locked ? 1 : 0.6; this.locked ? this.stage.frame(dt, cam, W, H, rect) : this.villa(dt, s, cam, W, H, rect); } this.fx.update(dt); this.fresh = false; if (!this.rig.held) thumbs.step(gl, this.small ? 14 : 9);
+    if (s.screen !== 'hair') { this.studio.yaw = this.studio.tone = undefined; this.studio.gain = 1; if (this.copies) this.copies.root.visible = this.sheet.visible = false; this.ed.group.visible = true; } if (m === 'studio') s.screen === 'hair' ? this.salon(dt, s, cam, W, H, rect) : s.screen === 'test' ? this.lab(dt, s, cam, W, H, rect) : this.create(dt, s, cam, W, H, rect); else { if (!this.rig.held) this.island.grow(this.small ? 5 : 7); this.stage?.clock(dt); this.rig.fly = !this.locked; this.island.close = this.locked ? 1 : 0.6; this.locked ? this.stage.frame(dt, cam, W, H, rect) : this.villa(dt, s, cam, W, H, rect); } this.fx.update(dt); this.fresh = false; if (!this.rig.held) thumbs.step(gl, this.small ? 14 : 9);
   }
-  enter(s) { const a = this.ed; a.look3 = null; a.act = null; a.speed = 0; a.seated = false; a.setPose('idle'); a.manual = null; a.group.position.set(0, 0, 0); a.group.rotation.y = 0; this.mate && (this.mate.group.visible = false); this.stroll = 0; if (s.screen === 'villa') { this.life.together && (this.life.mood = s.mood); this.life.scatter(); this.life.setMood(s.mood); this.island.setMood(s.mood, true); if (s.follow) this.rig.to({ h: 3.1, w: 2.2, pol: 1.22 }, true); else this.goTo(s.place && PLACES[s.place] ? s.place : this.life.busiest(), true); } const front = FRONT.has(s.screen), was = this.front; this.front = front; if (front && !was) { this.life.mood = 'evening'; if (this.life.slot !== 'night') { this.life.slot = 'night'; for (const r of this.life.list) r.av.set(r.p.look, 'night'); } this.life.gather(); this.island.setMood('evening', !this.seen); this.seen = 1; this.tour = 0; } this.worn = null; this.wornAt = 0; }
+  enter(s) { if (s.map) set({ map: null }); const a = this.ed; a.look3 = null; a.act = null; a.speed = 0; a.seated = false; a.setPose('idle'); a.manual = null; a.group.position.set(0, 0, 0); a.group.rotation.y = 0; this.mate && (this.mate.group.visible = false); this.stroll = 0; if (s.screen === 'villa') { this.life.together && (this.life.mood = s.mood); this.life.scatter(); this.life.setMood(s.mood); this.island.setMood(s.mood, true); if (s.follow) this.rig.to({ h: 3.1, w: 2.2, pol: 1.22 }, true); else this.goTo(s.place && PLACES[s.place] ? s.place : this.life.busiest(), true); } const front = FRONT.has(s.screen), was = this.front; this.front = front; if (front && !was) { this.life.mood = 'evening'; if (this.life.slot !== 'night') { this.life.slot = 'night'; for (const r of this.life.list) r.av.set(r.p.look, 'night'); } this.life.gather(); this.island.setMood('evening', !this.seen); this.seen = 1; this.tour = 0; } this.worn = null; this.wornAt = 0; }
   /* ---------- creator ---------- */
   create(dt, s, cam, W, H, rect) {
     const d = s.draft, a = this.ed, L = this.studio, R = this.rig; if (!d) return; let look = s.compare && s.before ? s.before : d.look;
@@ -100,13 +104,21 @@ class Engine {
     this.beat -= dt; if (this.beat <= 0) { this.turn = !this.turn; this.beat = 2.6; const [x, y, px] = this.turn ? [a, m, p] : [m, a, q], S = { chat: [['Happy', 'Excited', 'Confused', 'Sarcastic'], ['Happy', 'Extremely happy', 'Neutral', 'Confused'], 'talk', ['laugh', 'note', 'what']], flirt: [['Flirty', 'Confident', 'Shy'], ['Shy', 'In love', 'Embarrassed'], pick(['talk', 'blowkiss', 'flirt']), ['heart', 'lips', 'spark']], row: [['Angry', 'Furious', 'Betrayed'], ['Annoyed', 'Sarcastic', 'Angry'], 'argue', ['anger', 'shock']] }[T.scene]; x.feel_(pick(S[0]), s.emo.k); y.feel_(pick(S[1]), s.emo.k); x.say(2); x.play(S[2], 2.6); y.play(T.scene === 'row' ? 'crossed' : 'listen', 2.6); for (let i = 0; i < 9; i++) setTimeout(() => babble(px.voice, T.scene === 'row' ? 0.5 : 0), i * 200); this.fx.emit(pick(S[3]), x.face(new THREE.Vector3(), 0.5), { n: T.scene === 'flirt' ? 3 : 1, size: 0.16, rise: 0.3 }); } m.wind = a.wind; m.update(dt);
   }
   /* ---------- island ---------- */
-  goTo(name, snap) { const P = PLACES[name]; if (!P) return; music.place(name); set({ place: name, follow: null }); this.want = P; const [az, pol, d] = P.cam, h = 2 * d * Math.tan(19 * Math.PI / 180); this.rig.to({ x: P.at[0], y: P.at[1], z: P.at[2], az, pol, h, w: h * 0.86 }, snap); }
+  goTo(name, snap) { const P = PLACES[name]; if (!P) return; if (P.site) this.island.need(P.site); music.place(name); set({ place: name, follow: null, map: null }); this.want = P; const [az, pol, d] = P.cam, h = 2 * d * Math.tan(19 * Math.PI / 180); this.rig.to({ x: P.at[0], y: P.at[1], z: P.at[2], az, pol, h, w: h * 0.86 }, snap); }
   villa(dt, s, cam, W, H, rect) {
-    const R = this.rig, home = FRONT.has(s.screen); if (home) { if (s.screen === 'home' && rect.w > W * 0.8) rect = { x: 0, y: Math.min(rect.y, H * 0.17), w: W, h: Math.max(rect.h, H * 0.46) }; } else if (H < 520 && rect.w > W * 0.8) rect = { ...rect, h: Math.max(rect.h, H * 0.64) }; R.fov = 34; R.far = 900; R.floor = 0.25; R.lim = { pol: [0.45, 1.42], zoom: [0.35, 1.5] }; R.rate = home ? 1.1 : 3.4; if (s.screen === 'show' && !this.stage) return; if (this.island.mood !== s.mood && !home) { this.island.setMood(s.mood); this.life.setMood(s.mood); }
+    const R = this.rig, home = FRONT.has(s.screen); if (home) { if (s.screen === 'home' && rect.w > W * 0.8) rect = { x: 0, y: Math.min(rect.y, H * 0.17), w: W, h: Math.max(rect.h, H * 0.46) }; } else if (H < 520 && rect.w > W * 0.8) rect = { ...rect, h: Math.max(rect.h, H * 0.64) }; R.fov = 34; R.far = 900; R.floor = 0.25; R.lim = { pol: [0.45, 1.42], zoom: [0.35, 1.5] }; R.rate = home ? 1.1 : 3.4; if (s.screen === 'show' && !this.stage) return; if (this.island.mood !== s.mood && !home) { this.island.setMood(s.mood); this.life.setMood(s.mood); } if (s.map && !home) return this.chart(dt, s, cam, W, H, rect); if (this.shot?.map) { this.shot = null; if (!s.follow && this.want) this.goTo(s.place && PLACES[s.place] ? s.place : 'pool'); }
     if (home) { if (!this.tour) { this.tour = 1; R.to({ x: 10.6, y: 0.95, z: 2.7, az: -0.5, pol: 1.16, h: 4.6, w: 4.7 }, true); } R.b.az = -0.12 + Math.sin(this.t * 0.07 - 1.2) * 0.42; }
-    const f = s.follow && this.life.list.find(r => r.p.id === s.follow); if (f && !home) { const p = f.pos; Object.assign(R.b, { x: p.x, y: p.y + 0.74, z: p.z }); if (this.shot !== f) { this.shot = f; R.to({ h: 2.8, w: 2.0, pol: 1.22, az: this.angle(p, f.av.group.rotation.y), x: p.x, y: p.y + 0.74, z: p.z }); } } else if (this.shot) this.shot = null;
-    const c = this.v.set(R.a.x, R.a.y, R.a.z); this.life.update(dt, c); R.update(dt, cam, W, H, rect); this.island.part(cam, c); this.island.update(dt, c, clamp(R.d * 0.62, 5, this.small ? 11 : 14));
+    const f = s.follow && this.life.list.find(r => r.p.id === s.follow); if (f && !home) { const p = f.pos; if ((this.pw = (this.pw || 0) - dt) < 0) { this.pw = 0.7; const w = this.life.whereabouts(f); if (w !== s.place) { set({ place: w }); music.place(w); } } Object.assign(R.b, { x: p.x, y: p.y + 0.74, z: p.z }); if (this.shot !== f) { this.shot = f; R.to({ h: 2.8, w: 2.0, pol: 1.22, az: this.angle(p, f.av.group.rotation.y), x: p.x, y: p.y + 0.74, z: p.z }); } } else if (this.shot) this.shot = null;
+    this.watch(dt, cam, W, H, rect, 0.62, this.small ? 11 : 14);
   }
+  /** Move everybody, aim the camera and draw only what it can see. */
+  watch(dt, cam, W, H, rect, k, far) { const R = this.rig, c = this.v.set(R.a.x, R.a.y, R.a.z); this.island.high = clamp(((R.d || 10) - 52) / 34); this.life.root.visible = this.island.high < 0.9; this.life.update(dt, c); R.update(dt, cam, W, H, rect); this.island.part(cam, c); this.island.update(dt, c, clamp(R.d * k, 5, far)); }
+  /** The map: the island from above. s.map is 'all' or the part that is being looked at. */
+  chart(dt, s, cam, W, H, rect) {
+    const R = this.rig, A = AREAS.find(a => a.id === s.map); R.fov = 30; R.far = 1600; R.floor = 8; R.lim = { pol: [0.25, 1.05], zoom: [0.3, 1.35] }; R.rate = 3.2; if (this.shot?.map !== s.map) { this.shot = { map: s.map }; const [x, y, z, h] = A ? A.see : MAP; R.to({ x, y, z, az: 0, pol: A ? 0.72 : rect.h > rect.w ? 0.36 : 0.62, h: A ? h * 0.72 : MAP[3] * 0.62, w: A ? h * 0.92 : MAP[3] }); } this.watch(dt, cam, W, H, rect, 0.5, this.small ? 16 : 24);
+  }
+  /** Drag the map about. */
+  pan(dx, dy) { const f = this.free; this.rig.slide(dx, dy, f?.h || innerHeight, [-60, -24, 60, 40]); }
   /** Who is under a tap at x, y in pixels? */
   pick(x, y, cam, W, H) { let best = null, bd = 52; for (const r of this.life.list) { const p = r.av.face(new THREE.Vector3()).project(cam); if (p.z > 1) continue; const d = Math.hypot((p.x + 1) / 2 * W - x, (1 - p.y) / 2 * H - y); if (d < bd) { bd = d; best = r; } } return best; }
   /** Screen position above someone's head, or null if out of sight. */

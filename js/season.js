@@ -35,6 +35,8 @@ export class Season {
   /** Weighted choice. f gives a weight; nothing positive means null. */
   weigh(a, f) { const w = a.map(x => Math.max(0, f(x))), t = w.reduce((p, q) => p + q, 0); if (!(t > 0)) return null; let k = this.r() * t; for (let i = 0; i < a.length; i++) if ((k -= w[i]) <= 0) return a[i]; return a[a.length - 1]; }
   /** A line nobody has said yet this season, if there is one. */
+  /** Has everything in this list been said already? */
+  stale(list) { return list.every(x => this.s.used.includes(hash(Array.isArray(x) ? x[0] + x[1] : x) % 1e6)); }
   line(list) { const key = x => hash(Array.isArray(x) ? x[0] + x[1] : x) % 1e6, u = this.s.used, free = list.filter(x => !u.includes(key(x))), x = this.pick(free.length ? free : list); u.push(key(x)); if (u.length > 520) u.splice(0, 120); return x; }
   name(id) { return this.P[id]?.name.split(' ')[0] || 'somebody'; }
   fill(t, o = {}) { return t.replace(/\{([abcp])\}/g, (_, k) => (o[k] ? this.name(o[k]) : 'somebody')).replace('{place}', o.place || 'the pool'); }
@@ -140,13 +142,13 @@ export class Season {
   /* ---------- life without the player ---------- */
   /** Everybody else gets on with it. Returns what happened, juiciest first. */
   live() {
-    const out = [], s = this.s, SP = s.split ? { v: ['pool', 'kitchen', 'lounge', 'bar', 'gym', 'fire'], c: ['beach', 'dock'] } : { v: [['kitchen', 'pool', 'gym', 'beach'], ['pool', 'sunbeds', 'beach', 'bar', 'tub'], ['fire', 'bar', 'lounge', 'dock'], ['fire', 'tub', 'lounge', 'dock']][s.phase] }; for (const id of this.in()) { const p = this.partner(id), q = p && s.people[p].camp === s.people[id].camp && this.r() < 0.35 ? s.people[p].spot : null; s.people[id].spot = q || this.pick(SP[s.people[id].camp] || SP.v); }
+    const out = [], s = this.s, SP = s.split ? { v: ['pool', 'kitchen', 'lounge', 'bar', 'gym', 'fire', 'dining', 'games', 'snug', 'roof', 'shack', 'volley'], c: ['bonfire', 'hammocks', 'beach', 'sandcastle', 'marina', 'dock'] } : { v: [['kitchen', 'pool', 'gym', 'beach', 'dining', 'bath', 'garden', 'balcony', 'shack', 'blue'], ['pool', 'sunbeds', 'beach', 'bar', 'tub', 'volley', 'bouncy', 'slide', 'rafts', 'skis', 'cruiser', 'cart', 'shack', 'eastsun', 'sandcastle', 'hammocks', 'frame', 'paddle'], ['fire', 'bar', 'lounge', 'dock', 'balcony', 'roof', 'grill', 'dining', 'bonfire', 'games', 'marina', 'snug'], ['fire', 'tub', 'lounge', 'dock', 'bonfire', 'roof', 'snug', 'hideaway', 'games', 'marina']][s.phase] }; for (const id of this.in()) { const p = this.partner(id), q = p && s.people[p].camp === s.people[id].camp && this.r() < 0.35 ? s.people[p].spot : null; s.people[id].spot = q || this.pick(SP[s.people[id].camp] || SP.v); }
     for (const a of this.mix(this.npcs())) {
       const A = this.P[a].traits, me = s.people[a], pool = this.near(a).filter(b => b !== s.you); if (!pool.length) continue; if (me.needs.rest < 0.14 && this.r() < 0.6) { me.needs.rest = round(clamp(me.needs.rest + 0.4)); continue; } const b = this.weigh(pool, x => { const r = this.rel(a, x); return 0.22 + Math.max(0, r.like) * 0.5 + r.spark * 1.1 + (this.partner(a) === x ? 0.35 + 0.8 * A.loyalty : 0) + r.mad * A.drama * 0.7 + (s.people[x].spot === me.spot ? 0.5 : 0) + (s.people[x].mood < -0.3 ? 0.4 * A.kindness : 0); }); if (!b) continue;
       const r = this.rel(a, b), taken = this.partner(a), ours = taken === b, dirt = this.dirt(a, b), K = [['row', r.mad > 0.42 ? 0.3 + A.drama * 0.8 : 0], ['comfort', s.people[b].mood < -0.3 && r.like > -0.1 ? 1.2 * A.kindness : 0], ['flirt', this.pull(a, b) ? (0.2 + 1.3 * r.spark + 0.3 * A.charm + 0.5 * (1 - me.needs.romance)) * (taken && !ours ? 0.95 - 0.9 * A.loyalty * (s.split ? 0.6 : 1) : 1.1) : 0], ['gossip', dirt.length ? 0.15 + A.drama * 0.9 : 0], ['deep', 0.12 + 0.4 * A.honesty + 0.3 * r.know], ['joke', 0.15 + 0.6 * A.humour], ['dance', s.phase > 1 ? 0.2 + 0.3 * A.confidence : 0.05], ['chat', 0.55]], kind = this.weigh(K, x => x[1])[0]; let i;
       if (kind === 'row') { const c = Object.keys(s.people).find(x => x !== a && x !== b && this.rel(a, x).envy > 0.35 && s.people[x].in) || null, say = this.excuse(b); i = { a, b, c, kind: 'row', why: c && this.partner(a) === b ? 'jealous' : 'clash', say, w: 0.72 }; i.end = this.row(a, b, i.why, say, c); i.tier = i.end === 'good' ? 1 : 3; }
       else if (kind === 'gossip') { const q = this.weigh(dirt, x => 0.2 + this.sting(x, b) + (x.kind === 'past' ? 0.3 : 0.6)); i = this.act(a, b, 'gossip', { c: q.by }); if (i.tier > 0) { i.sting = this.learn(b, q, a); i.q = q.id; i.w += i.sting * 0.5; } }
-      else { i = this.act(a, b, kind); if (kind === 'flirt' && i.tier === 3) this.closer(a, b, out); } out.push(i);
+      else { i = this.act(a, b, kind); if (kind === 'flirt' && i.tier === 3) this.closer(a, b, out); } if (s.people[b].spot === me.spot || this.r() < 0.6) { i.at = s.people[b].spot; me.spot = i.at; } out.push(i);
     }
     return out.sort((x, y) => y.w - x.w);
   }
@@ -155,7 +157,7 @@ export class Season {
   excuse(b) { const B = this.P[b].traits; return this.weigh(['sorry', 'truth', 'deny', 'blame', 'walk'], k => ({ sorry: 0.2 + B.kindness, truth: 0.1 + B.honesty, deny: 0.1 + (1 - B.honesty), blame: 0.1 + B.drama * 0.8, walk: 0.15 + (1 - B.confidence) * 0.5 })[k]); }
   /** Which tone somebody naturally answers in, given what is on offer. */
   tone(id, keys) { const t = this.P[id].traits, W = { w: t.kindness, f: t.humour, b: 0.6 * t.confidence + 0.4 * t.charm, h: t.honesty, s: 0.7 * t.drama + 0.3 * (1 - t.honesty) }; return this.weigh(keys, k => W[k] ** 2 + 0.05); }
-  headline(i) { const L = T.INC[i.kind]; if (!L) return null; const l = L[i.tier] || L[3] || L[2]; return this.fill(this.line(l), { a: i.a, b: i.b, c: i.c }); }
+  headline(i) { const L = T.INC[i.kind]; if (!L) return null; const D = i.tier > 1 && ['chat', 'joke', 'flirt'].includes(i.kind) && T.DID[i.at]; if (D && !this.stale(D) && this.r() < 0.65) return this.fill(this.line(D), { a: i.a, b: i.b, c: i.c }); const l = L[i.tier] || L[3] || L[2]; return this.fill(this.line(l), { a: i.a, b: i.b, c: i.c }); }
 
   /* ---------- the clock ---------- */
   event() { return PLANS[this.s.days][this.s.day + '.' + this.s.phase] || null; }

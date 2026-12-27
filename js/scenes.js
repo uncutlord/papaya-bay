@@ -9,6 +9,8 @@ const MOOD = { w: ['Happy', 0.7], f: ['Smug', 0.6], b: ['Confident', 0.9], h: ['
 
 /** What a contestant would say in their own words, or a general line. */
 const own = (S, id, k, list) => { const o = T.OWN[id]?.[k] || (k === 'hi' && S.P[id].line) || null; if (o && !S.s.used.includes(id + k) && (k === 'hi' || S.r() < 0.75)) { S.s.used.push(id + k); return Array.isArray(o) ? S.pick(o) : o; } return S.line(list); };
+/** Now and then they talk about where they are. */
+const local = (S, at) => { const L = T.AT[at]; return L && !S.stale(L) && S.r() < 0.5 ? S.line(L) : null; };
 const topics = (S, a, kind) => (kind === 'deep' ? T.DEEP : S.r() < 0.55 ? S.P[a].likes.flatMap(l => T.CHAT[l] || []).concat(S.r() < 0.4 ? T.CHAT.any : []) : T.CHAT.any), topic = (S, a, kind) => { const L = topics(S, a, kind); return S.line(L.length ? L : T.CHAT.any); };
 /** The answer that suits somebody best, out of the ones on offer. */
 const suits = (S, id, A) => { const k = S.tone(id, A.map(y => y.s)); return A.find(x => x.s === k) || A[0]; };
@@ -19,7 +21,7 @@ const three = (S, f) => { const o = []; for (let i = 0; i < 14 && o.length < 3; 
 export async function converse(S, io, a, b, kind, o = {}) {
   const you = S.you, c = o.c || S.third(a, b, x => 0.3 + S.rel(a, x).mad + S.rel(a, x).envy + S.rel(a, x).like * 0.2), F = (t, x = a, y = b) => S.fill(t, { a: x, b: y, c, p: S.partner(x) }); if (!o.staged) await io.set([a, b], o.place || S.s.people[b].spot, { form: 'two' });
   if (kind === 'flirt') return flirt(S, io, a, b, F, o); if (kind === 'joke') return joke(S, io, a, b, F, o); if (kind === 'comfort') return comfort(S, io, a, b, F, o); if (kind === 'gossip') return gossip(S, io, a, b, F, o); if (kind === 'confide') return confide(S, io, a, b, F, o); if (kind === 'row') return row(S, io, a, b, F, { ...o, c }); if (kind === 'sorry') return sorry(S, io, a, b, F); if (kind === 'kiss') return kiss(S, io, a, b, F); if (kind === 'ask') return ask(S, io, a, b, F); if (kind === 'part') return part(S, io, a, b, F);
-  let q; if (a === you && !o.reply) { const L = three(S, () => topic(S, a, kind)); q = L[await io.ask(L.map(x => ({ t: F(x[0]) })), { who: a, title: kind === 'deep' ? `Ask ${S.name(b)} something real` : `Say something to ${S.name(b)}` })]; } else q = topic(S, a, kind);
+  const at = o.at || o.place || S.s.people[b].spot, here = kind === 'chat' && !o.reply ? local(S, at) : null; let q; if (a === you && !o.reply) { const L = three(S, () => topic(S, a, kind)); if (here) L[0] = here; q = L[await io.ask(L.map(x => ({ t: F(x[0]) })), { who: a, title: kind === 'deep' ? `Ask ${S.name(b)} something real` : `Say something to ${S.name(b)}` })]; } else q = here || topic(S, a, kind);
   await io.say(a, F(q[0]), { to: b, emo: kind === 'deep' ? ['Nervous', 0.4] : ['Happy', 0.6] }); const A = q.slice(1).map(opt), ans = b === you ? A[await io.ask(A.map(x => ({ t: F(x.t), s: x.s })), { who: b, title: `Answer ${S.name(a)}` })] : suits(S, b, A); await io.say(b, F(ans.t), { to: a, emo: MOOD[ans.s], pose: POSE[ans.s] });
   // the one being judged is the player if they are in it, otherwise whoever started it
   const [x, y] = b === you ? [b, a] : [a, b], r = S.act(x, y, kind, { style: b === you ? ans.s : undefined, tier: o.tier, quiet: o.done }); await react(S, io, x, y, kind, r);

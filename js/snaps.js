@@ -10,7 +10,9 @@ export class Snaps {
   of(r, ids, done) { if (this.jobs.length > 5) return void done?.(null); this.jobs.push({ r, ids, done }); }
   aim(j, main) {
     const c = this.cam, L = this.e.life, S = j.ids.map(id => L.list.find(q => q.p.id === id)).filter(q => q && !q.off); if (!j.r) { const k = Math.min(1, main.aspect || 1), t = Math.tan((main.fov || 34) * Math.PI / 360) * k; c.position.copy(main.position); c.fov = Math.atan(Math.max(0.12, t)) * 360 / Math.PI; c.lookAt(this.e.v); c.updateProjectionMatrix(); return true; } if (!S.length) return false;
-    const to = V(); let y0 = 1e9, y1 = -1e9; for (const q of S) { const f = q.av.face(V()); to.add(f); y1 = Math.max(y1, f.y + 0.42); y0 = Math.min(y0, f.y - 0.72); } to.multiplyScalar(1 / S.length); to.y = (y0 + y1) / 2; const eye = j.r.av.face(V(), -0.05), d = Math.max(1.2, eye.distanceTo(to)), wide = S.length > 1 ? S[0].pos.distanceTo(S[1].pos) + 1.15 : 1.3; c.position.copy(eye); c.fov = Math.min(64, Math.atan(Math.max(y1 - y0, wide) / 2 / d) * 360 / Math.PI * 1.04); c.lookAt(to); c.updateProjectionMatrix(); return true;
+    // everybody has to be in it: the left and right of the outermost heads, the top of the tallest hair, and most of the shortest body
+    const eye = j.r.av.face(V(), -0.05), f = V(), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)); let a0 = null, lo = 1e9, hi = -1e9, up = -1e9, dn = 1e9; for (const q of S) { q.av.face(f); const x = f.x - eye.x, z = f.z - eye.z, d = Math.max(0.7, Math.hypot(x, z)), a = Math.atan2(x, z), w = Math.atan(0.4 / d); a0 ??= a; const o = wrap(a - a0); lo = Math.min(lo, o - w); hi = Math.max(hi, o + w); up = Math.max(up, Math.atan((f.y + 0.44 - eye.y) / d)); dn = Math.min(dn, Math.atan((f.y - 0.66 - eye.y) / d)); }
+    const yaw = a0 + (lo + hi) / 2, pit = (up + dn) / 2, half = Math.max((hi - lo) / 2, (up - dn) / 2); c.position.copy(eye); c.fov = Math.min(82, Math.max(12, half * 360 / Math.PI * 1.07)); c.lookAt(eye.x + Math.sin(yaw) * Math.cos(pit), eye.y + Math.sin(pit), eye.z + Math.cos(yaw) * Math.cos(pit)); c.updateProjectionMatrix(); return true;
   }
   /** Take one waiting picture. */
   step(gl, scene, main) {

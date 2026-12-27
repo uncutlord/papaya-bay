@@ -8,7 +8,7 @@ import { PLACES } from './places.js';
 import { clamp, lerp } from './geo.js';
 import { qrot } from './rig.js';
 import { Rig } from './studio.js';
-import { VIEWS, WALLS } from './views.js';
+import { VIEWS, SEEN, WALLS } from './views.js';
 
 const V = () => new THREE.Vector3(), PI = Math.PI, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), R = (a, b) => a + Math.random() * (b - a), ease = k => k * k * (3 - 2 * k), any = L => L[Math.random() * L.length | 0], calm = () => get().prefs.calm;
 /** [id, name, icon, what it does]. The view from above is the map, which looks after itself. */
@@ -25,6 +25,7 @@ export const CAMS = [
 /** These need somebody to point at. */
 export const NEEDS = new Set(['cinema', 'eyes']);
 /** Inside the villa and its wings the rooms are open to the front only. */
+const A64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', FLAT = new Set(['lounge', 'sleep', 'swim', 'ring']);
 const indoors = p => p.z < -4.7 && p.z > -13.3 && Math.abs(p.x) < 34.5 && p.y < 2.4, FRONT = 0.62, STEP = PI / 12;
 /** How much a conversation wants a camera on it. */
 export const HEAT = { row: 10, flirt: 8, deep: 5, gossip: 5, fun: 3 };
@@ -54,10 +55,11 @@ export class Cams {
 
   /* ---------- finding a clear view ---------- */
   /** Where somebody settled can be seen from, as measured by a tool on the finished island: [close up, further back], one bit for every 15 degrees. */
-  views(r) { const a = r.at, P = a && r.state === 'stay' && PLACES[a.place]; if (!P || a.k < 0 || !VIEWS[a.place] || Math.hypot(r.pos.x - a.s[0], r.pos.z - a.s[1]) > 1.2) return null; const n = P.spots.length, i = a.k < 100 ? a.k : a.k < 200 ? n + a.k - 100 : n + (P.sit?.length || 0) + a.k - 200, q = VIEWS[a.place].substr(i * 12, 12); return q.length < 12 ? null : [parseInt(q.slice(0, 6), 16), parseInt(q.slice(6), 16)]; }
+  spot(r) { const a = r.at, P = a && r.state === 'stay' && PLACES[a.place]; if (!P || !(a.k >= 0) || !VIEWS[a.place] || Math.hypot(r.pos.x - a.s[0], r.pos.z - a.s[1]) > 1.2) return -1; const n = P.spots.length; return a.k < 100 ? a.k : a.k < 200 ? n + a.k - 100 : n + (P.sit?.length || 0) + a.k - 200; }
+  views(r) { const i = this.spot(r); if (i < 0) return null; const q = VIEWS[r.at.place].substr(i * 12, 12); return q.length < 12 ? null : [parseInt(q.slice(0, 6), 16), parseInt(q.slice(6), 16)]; }
   /** Is there a wall, a parasol or somebody else between the camera and this person? r: a resident, or anything with a pos. */
-  blocked(r, az, pol, h, skip = []) {
-    const p = r.pos, W = this.views(r), S = W ? [] : this.e.island.v.shades, N = this.e.island.v.nets || [], d = h / 2 / Math.tan(17 * PI / 180), up = Math.cos(pol) * d, out = Math.sin(pol) * d, dx = Math.sin(az) * out, dz = Math.cos(az) * out; if (W) { const M = W[h > 2 ? 1 : 0], q = az / STEP, on = i => M >> (((i % 24) + 24) % 24) & 1; if (!on(Math.floor(q)) || !on(Math.ceil(q))) return true; }
+  blocked(r, az, pol, h, skip = [], sure = false) {
+    const p = r.pos, W = sure ? [0xffffff, 0xffffff] : this.views(r), S = W ? [] : this.e.island.v.shades, N = this.e.island.v.nets || [], d = h / 2 / Math.tan(17 * PI / 180), up = Math.cos(pol) * d, out = Math.sin(pol) * d, dx = Math.sin(az) * out, dz = Math.cos(az) * out; if (W) { const M = W[h > 2 ? 1 : 0], q = az / STEP, on = i => M >> (((i % 24) + 24) % 24) & 1; if (!on(Math.floor(q)) || !on(Math.ceil(q))) return true; }
     for (const [x0, z0, x1, z1, y0, y1] of N) { const ex = x1 - x0, ez = z1 - z0, D = dx * ez - dz * ex; if (Math.abs(D) < 1e-6) continue; const t = ((x0 - p.x) * ez - (z0 - p.z) * ex) / D, u = ((x0 - p.x) * dz - (z0 - p.z) * dx) / D, Y = p.y + 0.95 + up * t; if (t > 0.02 && t < 1.05 && u > -0.05 && u < 1.05 && Y > y0 - 0.25 && Y < y1 + 0.25) return true; }
     if (!W) for (let q = 0.55; q < out + 0.2; q += 0.32) { const t = q / out, X = p.x + dx * t, Z = p.z + dz * t, H = p.y + 1 + up * t - groundY(X, Z), k = H < 0.7 ? -1 : H < 1.6 ? 0 : H < 2.5 ? 1 : H < 3.6 ? 2 : -1; if (H < 0.1 || (k >= 0 && wall(k, X, Z))) return true; }
     for (let t = 0.2; t < 1.12; t += 0.08) { const X = p.x + dx * t, Z = p.z + dz * t, Y = p.y + 0.85 + up * t, wide = Math.max(0, 1 - t) * h * 0.3; for (const [x, z, q, y] of S) if (Y > y - 0.45 && Y < y + 0.4 && Math.hypot(X - x, Z - z) < q + 0.2 + wide) return true; if (t > 0.25) for (const q of this.life.list) if (!q.off && q !== r && q.pos !== p && !skip.includes(q) && Math.hypot(X - q.pos.x, Z - q.pos.z) < 0.5 && Math.abs(Y - q.pos.y - 0.8) < 0.8) return true; } return false;
@@ -66,10 +68,15 @@ export class Cams {
   open(p, az) { return indoors(p) ? clamp(wrap(az), -FRONT, FRONT) : az; }
   /** The first of some angles that shows these people clearly, or else the nearest one that does. */
   clear(who, L, pol, h, skip = [], far = 12) {
-    const Q = Array.isArray(who) ? who : [who], fit = a => !Q.some(r => this.blocked(r, a, pol, h, Q.concat(skip))), known = Q.every(r => r.at && this.views(r)); if (!known) L = L.map(a => this.open(Q[0].pos, a)); const a = L.find(fit); if (a !== undefined || !known) return a ?? L[0]; for (let i = 1; i <= far; i++) for (const s of [1, -1]) if (fit(L[0] + s * i * STEP)) return L[0] + s * i * STEP; return this.open(Q[0].pos, L[0]);
+    const Q = Array.isArray(who) ? who : [who], fit = a => !Q.some(r => this.blocked(r, a, pol, h, Q.concat(skip))), known = Q.every(r => r.at && this.views(r)); if (!known) L = L.map(a => this.open(Q[0].pos, a)); const a = L.find(fit); if (a !== undefined) return a; if (known || !indoors(Q[0].pos)) for (let i = 1; i <= far; i++) for (const s of [1, -1]) if (fit(L[0] + s * i * STEP)) return L[0] + s * i * STEP; return this.open(Q[0].pos, L[0]);
+  }
+  /** Somebody who has settled: the direction that shows most of them, rather from the front, with nobody standing in the way. */
+  best(r, i, yaw, pol, h) {
+    const S = SEEN[r.at.place]?.substr(i * 36, 36); if (S?.length !== 36) return null; const v = n => { const c = A64.indexOf(S[(n % 72) >> 1]); return (n & 1 ? c & 7 : c >> 3) / 7; }, flat = FLAT.has(r.at.s[3]), L = []; for (let n = 0; n < 72; n++) { const az = n * PI / 36, w = Math.abs(wrap(az - yaw)); L.push([v(n) * 0.5 + (v(n + 1) + v(n + 71)) * 0.25 - (flat ? 0 : Math.max(0, w - 0.75) * 0.4 + Math.max(0, 0.25 - w) * 0.12), az]); }
+    L.sort((a, b) => b[0] - a[0]); for (const [k, az] of L) { if (k < 0.3) break; if (!this.blocked(r, az, pol, h, [], true)) return az; } return null;
   }
   /** A good angle on one person, a little to the side of where they face. */
-  angle(p, yaw, pol = 1.22, h = 3.1) { const r = this.life.list.find(q => q.pos === p) || { pos: p }, free = !indoors(p) || this.views(r); return this.clear(r, free ? [0.45, -0.45, 0.9, -0.9, 1.4, -1.4, 2, -2, 2.7].map(o => yaw + o) : [0.3, -0.3, 0, 0.6, -0.6], pol, h); }
+  angle(p, yaw, pol = 1.22, h = 3.1) { const r = this.life.list.find(q => q.pos === p) || { pos: p }, i = r.at ? this.spot(r) : -1; const az = i >= 0 ? this.best(r, i, yaw, pol, h) : null; if (az !== null) return az; const free = !indoors(p) || this.views(r); return this.clear(r, free ? [0.45, -0.45, 0.9, -0.9, 1.4, -1.4, 2, -2, 2.7].map(o => yaw + o) : [0.3, -0.3, 0, 0.6, -0.6], pol, h); }
   /** Which side of two people to stand, so nobody swaps places on screen. */
   sideOf(a, b) { const L = Math.atan2(b.pos.x - a.pos.x, b.pos.z - a.pos.z), room = indoors(a.pos), s = q => { const az = L + q * PI / 2; return Math.cos(a.av.group.rotation.y - az) + Math.cos(b.av.group.rotation.y - az) + (room ? 2 * Math.cos(az) : 0) - (this.blocked(a, az, 1.36, 2.6, [b]) ? 1.6 : 0) - (this.blocked(b, az, 1.36, 2.6, [a]) ? 1.6 : 0); }; return s(1) >= s(-1) ? 1 : -1; }
 
@@ -139,7 +146,7 @@ export class Cams {
   /* ---------- both faces ---------- */
   split_(dt, s, cam, W, H, rect, f) {
     const T = this.life.talks; let t = this.pair; if (t && !T.includes(t)) { this.over = (this.over || 0) + dt; if (this.over > 1.1 || t.a.off || t.b.off) t = this.pair = null; } if (this.want) { if (T.includes(this.want)) t = this.want; this.want = null; } if (!t) t = f?.talk || T.filter(x => !x.a.off && !x.b.off).sort((x, y) => (HEAT[y.kind] || 3) - (HEAT[x.kind] || 3) - (this.seen.get(y.id) || 0) + (this.seen.get(x.id) || 0))[0] || null; if (t !== this.pair) { this.pair = t; this.over = 0; this.key = null; }
-    if (!t) { if (s.duo) set({ duo: null }); if (!this.wait_) { this.wait_ = 1; set({ onair: { wait: 1 } }); } return this.shoot(dt, this.about(f || this.someone() || { off: 1 }), cam, W, H, rect); }
+    if (!t) { if (s.duo) set({ duo: null }); if (!this.wait_) { this.wait_ = 1; set({ onair: { wait: 1 } }); } const one = f || this.someone(); return one ? this.shoot(dt, this.about(one), cam, W, H, rect) : this.follow_(dt, s, cam, W, H, rect); }
     this.seen.set(t.id, (this.seen.get(t.id) || 0) + dt); const Q = this.e.rig, Q2 = this.rig2, a = f && (t.a === f || t.b === f) ? f : t.a, b = t.a === a ? t.b : t.a, flat = rect.w > rect.h * 1.15, cut = Math.round(flat ? rect.x + rect.w / 2 : rect.y + rect.h / 2), snap = this.key !== t.id, base = Math.atan2(b.pos.x - a.pos.x, b.pos.z - a.pos.z); if (snap) { this.key = t.id; this.side = this.sideOf(a, b); this.az2 = [[a, b, base, this.side], [b, a, base + PI, -this.side]].map(([F, G, L, q]) => this.clear(F, [0.9, 1.1, 0.72, 1.3, 0.55].map(o => L + q * o), 1.42, 1.5, [G], 3)); }
     if (this.wait_) this.wait_ = 0; const d = s.duo; if (!d || d.a !== a.p.id || d.b !== b.p.id || d.cut !== cut || d.flat !== flat) set({ duo: { a: a.p.id, b: b.p.id, cut, flat }, onair: null, place: this.life.whereabouts(a) });
     const push = calm() ? 0 : Math.min(1, (this.seen.get(t.id) || 0) / 14), look = (r, G, az, Z) => { const F = r.av.face(this.a), g = G.av.face(this.b); az += this.off[0]; Object.assign(Z.b, { x: lerp(F.x, g.x, 0.05), y: F.y - 0.09, z: lerp(F.z, g.z, 0.05), az: Z.b.az + wrap(az - Z.b.az), pol: clamp(1.43 + this.off[1], 0.6, 1.57), h: 1.22 - 0.14 * push, w: 1.12 - 0.1 * push }); Z.fov = 34; Z.far = 900; Z.floor = 0.2; Z.rate = 4.2; Z.lim = Q.lim; if (snap) { Z.a = { ...Z.b }; Z.z = Q.zoom; Z.up = 0; } };

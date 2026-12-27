@@ -75,23 +75,15 @@ P.leaf = function (o) {
   return this;
 };
 
-/** One round, soft curl of a cloud: a cushion on the form with a drawn edge. R: its radius, h: how far it swells out, mm. */
-P.puff = function (az, th, R, { h = R * 0.62, lift = 0, fall = 1, z = 6, sheen = 0.3, tone = 0, stretch = 1, spin = 0 } = {}) {
-  const id = this.id++, K = this.hi ? 13 : 8, m = this.hi ? 5 : 3, [x0, y0] = flat(az, th), n = Math.hypot(x0, y0) || 1, ry = [x0 / n, y0 / n], rx = [ry[1], -ry[0]], kx = 1 / Math.max(1.2, this.scale([az, th], rx, fall)), ky = 1 / Math.max(1.2, this.scale([az, th], ry, fall)), rows = [], F = [], c = Math.cos(spin * DEG), q = Math.sin(spin * DEG);
-  for (let i = 0; i <= m; i++) { const r = Math.sin(i / m * Math.PI / 2), up = h * Math.sqrt(Math.max(0, 1 - r * r)); rows.push([]); F.push([]); for (let j = 0; j <= K; j++) { const a = j / K * TAU, u = Math.cos(a) * r * R, v = Math.sin(a) * r * R * stretch, X = (u * c - v * q) * kx, Y = (u * q + v * c) * ky, [t, d] = polar(x0 + rx[0] * X + ry[0] * Y, y0 + rx[1] * X + ry[1] * Y); rows[i].push(this.spot(t, d, Math.max(2, this.form(t, d) + lift + up - 3 * r), fall)); F[i].push([r, 0.78, z + 0.03 + 0.94 * rnd(id * 1.7), R * 2 / 62]); } }
-  this.L.push({ rows, F, U: Array.from({ length: K + 1 }, (_, j) => j / K), o: { small: 1, w: R * 2, z, fall, sheen, tone, soft: 0.62 }, id, len: 0.1, wrap: 1 }); return this;
-};
-/** A cloud: puffs from the lower edge up to the crown, each row lying on the one below, none the same size. low(turn): the lower edge. */
-P.cloud = function ({ low, top = 8, R = 62, round = 372, seed = 1, h = 0.62, skip, ...o }) {
-  const step = R * 1.28 / round / DEG, rows = [], K = this.hi ? 1 : this.mid ? 1.15 : 1.5; R *= K; let deep = 0; for (let a = -180; a < 180; a += 10) deep = Math.max(deep, low(Math.abs(a), a)); for (let t = deep; t > top; t -= t > 88 ? R * 1.28 / 5 : step * K) rows.push(t);
-  rows.forEach((t, r) => { const ring = Math.sin(Math.min(t, 90) * DEG) * (t > 100 ? 1 - 0.15 * smooth(100, 150, t) : 1), n = Math.max(4, Math.round(TAU * round * ring / (R * 1.42))); for (let i = 0; i < n; i++) { const q = seed * 27.1 + r * 11.9 + i * 4.3, a = ((i + 0.5 * (r % 2) + (rnd(q) - 0.5) * 0.45) / n) * 360 - 180, L = low(Math.abs(a), a), y = t + (rnd(q + 1) - 0.5) * step * 0.5; if (y > L || skip?.(a, y)) continue; const S = R * lerp(0.84, 1.18, rnd(q + 2)); this.puff(a, y, S, { h: S * h * lerp(0.85, 1.15, rnd(q + 3)), stretch: lerp(0.95, 1.2, rnd(q + 4)), spin: (rnd(q + 5) - 0.5) * 40, z: 3 + Math.min(18, r * 2) + (i % 2) * 4, ...o }); } }); return this;
-};
-
-/** A round head of tight coils: one form with a soft, uneven surface that curves down to the hairline. size: of one coil. round(turn): how much of the way down is curve. */
-P.coils = function ({ line, size = 1, bumps, round = () => 0.45 }) {
-  const nu = this.hi ? 104 : this.mid ? 52 : 30, nv = this.hi ? 36 : this.mid ? 20 : 11, rows = [], F = []; this.line = line; this.bar.hairline = line; this.fixed = 1;
-  for (let j = 0; j <= nv; j++) { rows.push([]); F.push([]); for (let i = 0; i <= nu; i++) { const az = i / nu * 360 - 180, L = line(Math.abs(az), az), k = round(Math.abs(az)), t0 = j / nv, t = t0 < 0.6 ? t0 * 1.1 : lerp(0.66, 1, Math.sin((t0 - 0.6) / 0.4 * Math.PI / 2)), th = Math.max(0.01, L * t), e = clamp((t - 1 + k) / k), full = (this.form(az, th) + bumps(az, th) * (1 - e * 0.6)) * Math.sqrt(Math.max(0, 1 - e * e)); rows[j].push(this.spot(az, th, j === nv ? -3 : Math.max(0.5, full))); F[j].push([az, th * DEG * 260 + 60 * e * e, size, 50 + t * 0.99]); } }
-  this.L.push({ rows, F, U: Array.from({ length: nu + 1 }, (_, i) => i / nu * 2 - 1), o: { cap: 1, coil: 1, w: 900, tone: 0.02 }, id: 93.5, len: 0.5, wrap: 1 }); this.fixed = 0; return this;
+/** A round head of tight coils: one form with a soft, uneven surface that curves down to the hairline, and over it a few thin coats that are nothing but the
+ *  tops of the coils, so the outline is fluffy and light falls into it. size: of one coil. round(turn): how much of the way down is curve. puff: from coat to coat, mm. */
+P.coils = function ({ line, size = 1, bumps, round = () => 0.45, shells = 3, puff = 10 }) {
+  const many = this.hi ? shells : this.mid ? Math.min(2, shells) : 1; this.line = line; this.bar.hairline = line; this.fixed = 1;
+  for (let c = 0; c <= many; c++) {
+    const nu = this.hi ? (c ? 60 : 84) : this.mid ? 40 : 26, nv = this.hi ? (c ? 22 : 30) : this.mid ? 16 : 10, rows = [], F = [], up = (c - many * 0.6) * puff * (3 / Math.max(2, many)) * 0.9;
+    for (let j = 0; j <= nv; j++) { rows.push([]); F.push([]); for (let i = 0; i <= nu; i++) { const az = i / nu * 360 - 180, L = line(Math.abs(az), az), k = round(Math.abs(az)), t0 = j / nv, t = t0 < 0.6 ? t0 * 1.1 : lerp(0.66, 1, Math.sin((t0 - 0.6) / 0.4 * Math.PI / 2)), th = Math.max(0.01, L * t), e = clamp((t - 1 + k) / k), full = (this.form(az, th) + up + bumps(az, th) * (1 - e * 0.6)) * Math.sqrt(Math.max(0, 1 - e * e)); rows[j].push(this.spot(az, th, j === nv ? -3 : Math.max(0.5, full))); F[j].push([az, th * DEG * 260 + 60 * e * e, size, 50 + c + t * 0.98]); } }
+    this.L.push({ rows, F, U: Array.from({ length: nu + 1 }, (_, i) => i / nu * 2 - 1), o: { cap: 1, coil: 1, w: 900, tone: 0.02, ao: 0.82 + 0.18 * c / many }, id: 93.5 + c, len: 0.5, wrap: 1 });
+  } this.fixed = 0; return this;
 };
 /** Cover a form with curls, from its lower edge up to the crown, each row lying on the one below. low(turn): the lower edge. size: of a curl in mm; round: the form's radius in mm. */
 P.curls = function ({ low, top = 6, size, round = 270, seed = 1, h = 12, w = 0.52, lift = 0, spin = 30, pack = 0.66, big = 0.2, o = {} }) {

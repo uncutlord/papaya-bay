@@ -13,7 +13,7 @@ import { RIG } from './paint.js';
 import { EMOTIONS } from './emotions.js';
 
 /** Safe range of each control, and how quickly it may move (spring speed). */
-const LIMIT = { lidL: [0, 1.22, 21], lidR: [0, 1.22, 21], sqL: [0, 1, 17], sqR: [0, 1, 17], brL: [-0.7, 1.05, 13], brR: [-0.7, 1.05, 13], baL: [-1.3, 1.2, 13], baR: [-1.3, 1.2, 13], bs: [0, 1, 13], gxL: [-1, 1, 34], gxR: [-1, 1, 34], gyL: [-1, 1, 34], gyR: [-1, 1, 34], pup: [-0.8, 0.9, 8], nose: [0, 1, 14], chkL: [0, 1, 13], chkR: [0, 1, 13], puff: [0, 1, 12], jaw: [0, 1, 17], mL: [-1, 1, 14], mR: [-1, 1, 14], mw: [-0.75, 0.75, 16], upL: [0, 1, 16], loL: [0, 1, 16], pout: [0, 1, 16], press: [0, 1, 16], wob: [0, 1, 11], grit: [0, 1, 15], hy: [-0.75, 0.75, 9], hp: [-0.45, 0.45, 9], ht: [-0.45, 0.45, 7], blush: [0, 1, 4], tear: [0, 1, 4], sweat: [0, 1, 5], vein: [0, 1, 9], heart: [0, 1, 0], star: [0, 1, 0], swirl: [0, 1, 0], gloom: [0, 1, 6] };
+const LIMIT = { lidL: [0, 1.22, 21], lidR: [0, 1.22, 21], sqL: [0, 1, 17], sqR: [0, 1, 17], brL: [-0.7, 1.05, 13], brR: [-0.7, 1.05, 13], baL: [-1.3, 1.2, 13], baR: [-1.3, 1.2, 13], bs: [0, 1, 13], gxL: [-1, 1, 34], gxR: [-1, 1, 34], gyL: [-1, 1, 34], gyR: [-1, 1, 34], pup: [-0.8, 0.9, 8], nose: [0, 1, 14], chkL: [0, 1, 13], chkR: [0, 1, 13], puff: [0, 1, 12], jaw: [0, 1, 17], mL: [-1, 1, 14], mR: [-1, 1, 14], mw: [-0.75, 0.75, 16], upL: [0, 1, 16], loL: [0, 1, 16], pout: [0, 1, 16], press: [0, 1, 16], wob: [0, 1, 11], grit: [0, 1, 15], hy: [-0.75, 0.75, 9], hp: [-0.45, 0.45, 9], ht: [-0.45, 0.45, 7], blush: [0, 1, 4], tear: [0, 1, 4], sweat: [0, 1, 5], vein: [0, 1, 9], heart: [0, 1, 24], star: [0, 1, 24], swirl: [0, 1, 24], gloom: [0, 1, 6] };
 export const CHANNELS = Object.keys(RIG), LIMITS = LIMIT;
 const MOUTH = { jaw: 0.12, mw: 0.45, pout: 0.25, press: 0, upL: 0.35, loL: 0.35, grit: 0, wob: 0.25 }, SWITCH = new Set(['heart', 'star', 'swirl']);
 /** Mouth shapes. Vowels open, consonants close or narrow; speech alternates them like real syllables do. */
@@ -49,6 +49,8 @@ export class Expression {
     // lids last: a blink or a wink can only close what is open
     const R = Object.assign(this.out, X), openL = X.lidL > 0.25, openR = X.lidR > 0.25; this.nextBlink -= dt; if (this.nextBlink < 0) { if (openL && openR) this.blink(); this.nextBlink = Math.random() < 0.14 ? 0.32 : 1.8 + Math.random() * 4; } if (this.blinkT >= 0) { const b = (this.blinkT += dt), c = b < 0.075 ? 1 - smooth(0, 0.075, b) : b < 0.105 ? 0 : smooth(0.105, 0.235, b); R.lidL *= c; R.lidR *= c; if (b > 0.235) this.blinkT = -1; }
     if (this.winkT >= 0) { const b = (this.winkT += dt), c = b < 0.1 ? 1 - smooth(0, 0.1, b) : b < 0.42 ? 0 : smooth(0.42, 0.6, b), s = this.winkS, w = 1 - c; R['lid' + s] *= c; R['sq' + s] = Math.max(R['sq' + s], w * 0.7); R['chk' + s] = Math.max(R['chk' + s], w * 0.65); R['m' + s] = Math.max(R['m' + s], w * 0.8); if (b > 0.6) this.winkT = -1; }
+    // hearts, stars and swirls: the lids close, and the drawing opens up in their place (see Face.eye)
+    const sy = Math.max(X.heart, X.star, X.swirl); if (sy > 0.002) { const c = 1 - smooth(0, 0.44, sy); R.lidL *= c; R.lidR *= c; }
     return R;
   }
 }

@@ -13,13 +13,13 @@ import { solve, plant, qmul, qinv, qrot, qeul, qlerp } from './rig.js';
 import { toon, hairMats } from './toon.js';
 import { HAIR_BONES } from './hair.js';
 import { covers, feelOf } from './hairmix.js';
-import { Geo, clamp, lerp, TAU } from './geo.js';
+import { Geo, clamp, lerp, smooth, TAU } from './geo.js';
 import { prop } from './props.js';
 
 /** Geo bucket -> three.js BufferGeometry */
 export function toGeometry(b, skinned) {
   const g = new THREE.BufferGeometry(), F = (n, a, k) => g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(a), k));
-  F('position', b.pos, 3); F('normal', b.nor, 3); F('color', b.col, 3); F('uv', b.uv, 2); if (b.flow) { const f = new Float32Array(b.pos.length / 3 * 4); f.set(b.flow); g.setAttribute('flow', new THREE.BufferAttribute(f, 4)); }
+  F('position', b.pos, 3); F('normal', b.nor, 3); F('color', b.col, 3); F('uv', b.uv, 2); if (b.flow) { const f = new Float32Array(b.pos.length / 3 * 4); f.set(b.flow); g.setAttribute('flow', new THREE.BufferAttribute(f, 4)); } if (b.run) { const f = new Float32Array(b.pos.length); f.set(b.run); g.setAttribute('run', new THREE.BufferAttribute(f, 3)); } if (b.hue) { const f = new Float32Array(b.pos.length / 3 * 4); f.set(b.hue); g.setAttribute('hue', new THREE.BufferAttribute(f, 4)); }
   if (skinned) { g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(b.si), 4)); F('skinWeight', b.sw, 4); }
   g.setIndex(new THREE.BufferAttribute(b.pos.length / 3 > 65535 ? new Uint32Array(b.idx) : new Uint16Array(b.idx), 1)); return g;
 }
@@ -41,10 +41,10 @@ export class Avatar {
     this.group = new THREE.Group(); this.body = new THREE.Group(); this.group.add(this.body); this.q = o.q ?? 1;
     this.bones = BONES.map(n => { const b = new THREE.Bone(); b.name = n; return b; }); this.bones.forEach((b, i) => (PARENT[i] < 0 ? this.body : this.bones[PARENT[i]]).add(b));
     this.t = Math.random() * 60; this.phase = Math.random(); this.pose = 'idle'; this.speed = 0; this.seat = 0.42; this.side = 1; this.half = 0.1; this.stance = 0.6; this.wind = 0;
-    this.cur = Array.from({ length: J }, () => [0, 0, 0, 1]); this.hip = [0, 0, 0]; this.feet = [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]]; this.pw = 1; this.st = [1, 1]; this.ease = 0;
+    this.cur = Array.from({ length: J }, () => [0, 0, 0, 1]); this.vel = Array.from({ length: J + 1 }, () => [0, 0, 0, 0]); this.hip = [0, 0, 0]; this.feet = [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]]; this.pw = 1; this.st = [1, 1]; this.ease = 0;
     this.gaze = [0, 0]; this.gazeT = [0, 0]; this.nextGaze = 1; this.ly = 0; this.lp = 0; this.look3 = null; this.open = 0; this.rise = 0; this.sq = 0; this.sqv = 0; this.lift = 0; this.faceGap = o.faceGap ?? 0; this.since = 9; this.dirty = true; this.visible = true; this.bob = {};
     this.X = new Expression(); this.R = this.X.out; this.mug = new Face(); this.size = o.face || 512; [this.fc, this.faceTex] = canvasTex(this.size, 1); [this.cc, this.clothTex] = canvasTex(this.cloth = o.cloth || CLOTH, 1);
-    this.headMat = toon({ map: this.faceTex }, { warm: 0, clear: 0.2, tones: 'skin', plum: 0.7 }); this.bodyMat = toon({ map: this.clothTex }); this.sig = {}; this.parts = {}; this.set(look, slot);
+    this.headMat = toon({ map: this.faceTex }, { warm: 0, clear: 0.2, tones: 'skin', plum: 0.7 }); this.bodyMat = toon({ map: this.clothTex }, { tones: 'skin', plum: 0.6 }); this.sig = {}; this.parts = {}; this.set(look, slot);
   }
   /** Apply a look. Only the parts that changed are rebuilt, so sliders stay quick. */
   set(look, slot = this.slot) {
@@ -114,7 +114,10 @@ export class Avatar {
     if (this.act && (this.act.t -= dt) <= 0) { this.act = null; this.ease = 0; } let pose = moving ? this.gait(dt) : this.act ? this.act.p : this.pose; if (this.held && !moving && BIG.has(this.held) && !HANDS.has(pose)) pose = 'carry'; if (this.wasMoving !== moving) { this.ease = 0; this.wasMoving = moving; } this.ease = Math.min(1, this.ease + dt * 3.5); if (this.seated && !SEATED.has(pose)) pose = SEAT_SWAP[pose] || 'sit';
     // ---- body: base pose, with the emotion's pose blended in by its intensity
     let o = solve(POSES[pose], t, this); const ep = E.pose && !moving && !this.act && pose === 'idle' ? E.pose : null; if (ep && this.k > 0.02) { const p = solve(POSES[ep], t, this), k = clamp(this.k * 1.15); o = k > 0.98 ? p : { q: o.q.map((q, i) => qlerp(q, p.q[i], k)), hip: o.hip.map((v, i) => lerp(v, p.hip[i], k)), plant: lerp(o.plant, p.plant, k), rate: lerp(o.rate, p.rate, k), feet: o.feet.map((f, i) => f.map((v, j) => lerp(v, p.feet[i][j], k))), st: o.st.map((v, i) => lerp(v, p.st[i], k)), hold: k > 0.5 ? p.hold : o.hold }; }
-    const C = this.cur, ks = snap ? 1 : 1 - Math.exp(-o.rate * lerp(0.6, 1, this.ease) * dt); for (let i = 0; i < J; i++) if (i < 11 || o.plant < 0.99) C[i] = qlerp(C[i], o.q[i], ks); for (let i = 0; i < 3; i++) this.hip[i] += (o.hip[i] - this.hip[i]) * ks; for (let i = 0; i < 2; i++) this.st[i] += (o.st[i] - this.st[i]) * ks; this.pw += (o.plant - this.pw) * ks;
+    const C = this.cur, ks = snap ? 1 : 1 - Math.exp(-o.rate * lerp(0.6, 1, this.ease) * dt); const V = this.vel, w = 2 * o.rate * lerp(0.6, 1, this.ease), e = Math.exp(-w * dt);
+    // every joint is a spring that cannot overshoot: it gathers speed, travels and settles, the way a limb does
+    for (let i = 0; i < J; i++) { const c = C[i], g = o.q[i], v = V[i]; if (i > 10 && o.plant > 0.99) { v[0] = v[1] = v[2] = v[3] = 0; continue; } if (snap) { C[i] = g.slice(); v[0] = v[1] = v[2] = v[3] = 0; continue; } const s = c[0] * g[0] + c[1] * g[1] + c[2] * g[2] + c[3] * g[3] < 0 ? -1 : 1; let l = 0; for (let k = 0; k < 4; k++) { const G = g[k] * s, d = c[k] - G, q = (v[k] + w * d) * dt; c[k] = G + (d + q) * e; v[k] = (v[k] - w * q) * e; l += c[k] * c[k]; } l = 1 / Math.sqrt(l || 1); for (let k = 0; k < 4; k++) c[k] *= l; }
+    { const v = V[J], p = this.hip; for (let k = 0; k < 3; k++) { if (snap) { p[k] = o.hip[k]; v[k] = 0; continue; } const d = p[k] - o.hip[k], q = (v[k] + w * d) * dt; p[k] = o.hip[k] + (d + q) * e; v[k] = (v[k] - w * q) * e; } } for (let i = 0; i < 2; i++) this.st[i] += (o.st[i] - this.st[i]) * ks; this.pw += (o.plant - this.pw) * ks;
     const kf = snap ? 1 : this.ease >= 1 && moving ? 1 : 1 - Math.exp(-lerp(12, 60, this.ease) * dt); for (let i = 0; i < 2; i++) for (let j = 0; j < 5; j++) this.feet[i][j] += (o.feet[i][j] - this.feet[i][j]) * kf;
     const Q = C.map(q => q); if (this.pw > 0.01) { const L = {}; plant(this, C[0], this.hip, this.feet, L); for (const i in L) Q[i] = this.pw > 0.99 ? (C[i] = L[i]) : qlerp(C[i], L[i], this.pw); }
     // ---- where to look: eyes jump first, the head follows, the chest helps on big turns
@@ -142,11 +145,11 @@ export class Avatar {
     const X = this.X.step(dt, this.gaze, snap), u = this.F.hs, b = this.bones, o = this.off; this.R = X; this.since += dt;
     // small bones that carry beards, piercings and jewellery
     b[B.jaw].position.set(o[B.jaw][0], o[B.jaw][1] - JAW * X.jaw * u, o[B.jaw][2] - 0.004 * X.jaw * u); for (const [n, s] of [['L', 1], ['R', -1]]) { const i = B['brow' + n]; b[i].position.set(o[i][0] - s * X.bs * 0.012 * u, o[i][1] + (X['br' + n] * 0.033 - X.bs * 0.006) * u, o[i][2]); b[i].quaternion.set(...qeul(0, 0, -s * X['ba' + n] * 0.3)); } b[B.noseT].position.set(o[B.noseT][0], o[B.noseT][1] + X.nose * 0.008 * u, o[B.noseT][2]);
-    if (!snap && (!this.visible || this.since < this.faceGap)) return; this.since = 0;
+    if (!snap && (!this.visible || this.since < this.faceGap)) return; this.gap = this.since; this.since = 0;
     const M = this.M, w = skinWeights(X); let ch = 0; for (let i = 0; i < 7; i++) ch = Math.max(ch, Math.abs(w[i] - M.w[i]));
     if (ch > 0.006) { const pa = this.mHead.geometry.attributes.position, na = this.mHead.geometry.attributes.normal, P = pa.array, N = na.array; for (let i = 0; i < 7; i++) if (M.w[i]) for (const v of M.morphs[i].id) for (let q = v * 3, e = q + 3; q < e; q++) { P[q] = M.P0[q]; N[q] = M.N0[q]; } for (let i = 0; i < 7; i++) { const k = (M.w[i] = Math.abs(w[i]) < 0.004 ? 0 : w[i]); if (!k) continue; const { id, dp, dn } = M.morphs[i]; for (let j = 0, r = 0; j < id.length; j++) { let v = id[j] * 3; for (let q = 0; q < 3; q++, v++, r++) { P[v] += dp[r] * k; N[v] += dn[r] * k; } } } pa.needsUpdate = na.needsUpdate = true; }
-    // brows show faintly through a fringe, but never through a hand held up to the face
-    { const h = this.hw, gp = this.group.position, S = u * this.F.scale, v = h && qrot(h.q, [0, (this.HD.eyeY + 0.06) * S, 0.24 * S]), near = i => { const e = this.bones[i].matrixWorld.elements; return Math.hypot(e[12] - gp.x - h.p[0] - v[0], e[13] - gp.y - h.p[1] - v[1], e[14] - gp.z - h.p[2] - v[2]) < 0.22; }; this.mug.hands = !!h && (near(B.handL) || near(B.handR)); }
+    // brows show faintly through a fringe, but never through a hand held up to that side of the face; they fade, so nothing blinks out
+    const h = this.hw; if (h) { const gp = this.group.position, S = u * this.F.scale, kf = snap ? 1 : 1 - Math.exp(-14 * Math.max(dt, this.gap)), at = [B.handL, B.handR].map(i => { const e = this.bones[i].matrixWorld.elements; return [e[12] - e[4] * 0.06 + e[8] * 0.02 - gp.x - h.p[0], e[13] - e[5] * 0.06 + e[9] * 0.02 - gp.y - h.p[1], e[14] - e[6] * 0.06 + e[10] * 0.02 - gp.z - h.p[2]]; }); for (let k = 0; k < 2; k++) { const v = qrot(h.q, [(k ? -1 : 1) * this.HD.eyeX * S, (this.HD.eyeY + 0.065) * S, 0.22 * S]), d = Math.min(...at.map(a => Math.hypot(a[0] - v[0], a[1] - v[1], a[2] - v[2]))); this.mug.seen[k] += (smooth(0.07, 0.11, d) - this.mug.seen[k]) * kf; } }
     this.mug.update(X, this.t, this.faceGap < 0.06);
   }
 }

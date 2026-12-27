@@ -20,14 +20,15 @@ function faceMaterial(own, near = 0.0045, seen = 1) {
   m.onBeforeCompile = s => {
     base(s); Object.assign(s.uniforms, own); if (PLAIN.on) return;
     // each point is drawn a few millimetres nearer along the line of sight: same place on the picture, never lost under the curve of the cheek
-    s.vertexShader = 'attribute vec4 eye;\nvarying vec4 vEye;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvEye = eye;').replace('#include <project_vertex>', `#include <project_vertex>\nmvPosition.xyz *= 1.0 - ${near.toFixed(4)} / max( length( mvPosition.xyz ), 0.05 ); gl_Position = projectionMatrix * mvPosition;`);
-    s.fragmentShader = 'uniform vec3 uIrisL, uIrisR; uniform vec4 uHi; varying vec4 vEye;\n' + s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize( vNormal );').replace('#include <color_fragment>', `#include <color_fragment>
+    s.vertexShader = 'attribute vec4 eye;\nvarying vec4 vEye; uniform vec2 uSeen; varying float vSeen;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvEye = eye; vSeen = mix( uSeen.y, uSeen.x, step( 0.0, position.x ) );').replace('#include <project_vertex>', `#include <project_vertex>\n${seen < 1 ? `float lift = ${near.toFixed(4)} + 0.17 * smoothstep( 0.02, -0.5, normalize( normalMatrix * objectNormal ).y );` : `float lift = ${near.toFixed(4)};`} mvPosition.xyz *= 1.0 - lift / max( length( mvPosition.xyz ), 0.05 ); gl_Position = projectionMatrix * mvPosition;`);
+    s.fragmentShader = 'uniform vec3 uIrisL, uIrisR; uniform vec4 uHi; varying vec4 vEye; varying float vSeen;\n' + s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize( vNormal );').replace('#include <color_fragment>', `#include <color_fragment>
 if ( vEye.w > 0.5 ) {
   float kk = floor( vEye.w - 0.5 ), side = mod( kk, 2.0 ), form = floor( kk / 2.0 + 0.01 ), sx = 1.0 - 2.0 * side; vec2 e = vEye.xy; float r = length( e ), aa = clamp( fwidth( r ) * 0.8, 0.002, 0.5 ); vec3 ic = side > 0.5 ? uIrisR : uIrisL; float lit = vColor.r;
-  // one flat colour, darker where the lid shades it, a paler bow low down, and a dark ring round the edge
-  vec3 c = mix( ic * 0.36, ic, smoothstep( -0.66, 0.0, e.y ) );
-  c = mix( c, ic * 1.3 + vec3( 0.035 ), 0.62 * ( 1.0 - smoothstep( 0.78 - aa, 1.0 + aa, length( ( e - vec2( 0.0, 0.5 ) ) / vec2( 0.66, 0.34 ) ) ) ) );
-  c = mix( c, ic * 0.2, smoothstep( 0.85 - aa, 0.87 + aa, r ) );
+  // the iris: dark under the lid, glowing low down, fine rays, and a soft dark ring round the edge
+  float ang = atan( e.y, e.x ), ray = 0.5 + 0.5 * sin( ang * 29.0 + 2.6 * sin( ang * 7.0 + 1.3 ) );
+  vec3 c = ic * mix( 0.3, 1.0, smoothstep( -0.85, 0.12, e.y ) ); c *= 1.0 + ( ray - 0.5 ) * 0.3 * smoothstep( 0.34, 0.62, r ) * ( 1.0 - smoothstep( 0.8, 0.95, r ) );
+  c = mix( c, ic * 1.55 + vec3( 0.05 ), 0.72 * smoothstep( 1.0, 0.35, length( ( e - vec2( 0.0, 0.56 ) ) / vec2( 0.8, 0.46 ) ) ) );
+  c = mix( c, ic * 0.14, smoothstep( 0.76, 0.96, r ) );
   float pr = vEye.z, pd = form > 0.5 && form < 1.5 ? length( e / vec2( pr * 0.34, min( 0.92, pr * 1.55 ) ) ) : r / pr; c = mix( vec3( 0.006, 0.0035, 0.0045 ), c, smoothstep( 0.97 - aa / pr, 1.03 + aa / pr, pd ) );
   if ( form > 1.5 ) { vec2 q = abs( e - vec2( 0.0, 0.03 ) ); float st = sqrt( q.x ) + sqrt( q.y ); c = mix( vec3( 1.0 ), c, smoothstep( 0.5, 0.56, st ) ); }
   float hs = max( uHi.y, 0.01 ), h1 = 9.0, h2 = 9.0; vec2 o = vec2( -0.36 * sx, -0.44 );
@@ -40,9 +41,9 @@ if ( vEye.w > 0.5 ) {
   c = mix( vec3( 1.0 ), c, smoothstep( 1.0 - aa * 3.5, 1.0 + aa * 3.5, h1 ) ); c = mix( vec3( 1.0 ), c, smoothstep( 1.0 - aa * 8.0, 1.0 + aa * 8.0, h2 ) );
   diffuseColor.rgb = mix( diffuseColor.rgb, c * lit, 1.0 - smoothstep( 1.0 - aa, 1.0 + aa, r ) );
 }${seen < 1 ? `
-diffuseColor.a *= ${seen.toFixed(2)} * smoothstep( 0.25, 0.6, dot( normalize( vNormal ), normalize( vViewPosition ) ) );` : ''}`);
+diffuseColor.a *= vSeen * ${seen.toFixed(2)} * smoothstep( 0.25, 0.6, dot( normalize( vNormal ), normalize( vViewPosition ) ) );` : ''}`);
   };
-  m.customProgramCacheKey = () => (PLAIN.on ? 'pbPlainFace' : 'pbFace2' + near + seen); return m;
+  m.customProgramCacheKey = () => (PLAIN.on ? 'pbPlainFace' : 'pbFace5' + near + seen); return m;
 }
 
 /** Lid curves of one eye, inner corner to outer corner, in face pixels around the pupil at rest.
@@ -61,7 +62,7 @@ export function lids(look, side, R, n = 24) {
 }
 
 export class Face extends Pen {
-  constructor() { const own = { uIrisL: { value: new THREE.Color() }, uIrisR: { value: new THREE.Color() }, uHi: { value: new THREE.Vector4(2, 1, 0, 0) } }; super(faceMaterial(own)); this.own = own;
+  constructor() { const own = { uIrisL: { value: new THREE.Color() }, uIrisR: { value: new THREE.Color() }, uHi: { value: new THREE.Vector4(2, 1, 0, 0) }, uSeen: { value: new THREE.Vector2(1, 1) } }; super(faceMaterial(own)); this.own = own; this.seen = [1, 1];
     const g = (this.geo2 = new THREE.BufferGeometry()); for (const n of ['position', 'normal', 'color', 'eye']) g.setAttribute(n, this.geo.getAttribute(n)); g.setIndex(this.geo.index); g.setDrawRange(0, 0); this.mat2 = faceMaterial(own, 0.1, 0.55); this.coat = new THREE.Mesh(g, this.mat2); this.coat.renderOrder = 2; this.mesh.add(this.coat); }
   dispose() { super.dispose(); this.geo2.dispose(); this.mat2.dispose(); }
   /** New look or new head: work out everything that does not move. */
@@ -85,7 +86,7 @@ export class Face extends Pen {
     } else if (M.lidGlitter > 0 && hi) { const r = rand(9); for (let i = 0; i < M.lidGlitter * 26; i++) { const j = Math.min(N, r() * N | 0); this.star(X[j], U[j] - TH[j] - r() * 22 * k, 1.8 + r() * 3, i % 3 ? WHITE : rgb('#fff3c4'), 0.85, 4, 0.3); } }
     // bags: one flat crescent of tired colour, and a line under it when they are heavy
     const bag = clamp((look.details.bags || 0) + (S.bag || 0) * 0.7 + R.gloom * 0.8); if (bag > 0.02 && !S.solid) { for (let i = 0; i <= N; i++) { const t = i / N; A[i] = L[i] + 2; B[i] = L[i] + 2 + 15 * k * Math.sin(PI * clamp((t - 0.06) / 0.88)) ** 0.8; } this.band(X, A, B, at(0.06), at(0.94), mix(skin, this.dark ? '#2a1022' : '#7a62b4', 0.62), mix(skin, this.dark ? '#2a1022' : '#7a62b4', 0.62), clamp(bag * 1.1)); if (bag > 0.55) this.ink(X, B, at(0.2), at(0.8), swell(3.2, 0, 0), fold, (bag - 0.45) * 1.2, { dy: 2 }); }
-    if (R.heart > 0.5 || R.star > 0.5 || R.swirl > 0.5) { const z = clamp(w * 0.86, 36, 56) * (0.94 + 0.06 * Math.sin(this.time * 7)); this.frame(side * this.ex, this.ey, 1); if (R.swirl > 0.5) { for (let i = 0; i <= 44; i++) { const a = i * 0.38 + this.time * 3 * side, r = i / 44 * z; A[i] = Math.cos(a) * r; B[i] = Math.sin(a) * r; } this.ink(A, B, 0, 44, () => 7.5 * lw, INK); } else if (R.heart > 0.5) { this.heart(0, 0, z * 1.16, INK); this.heart(0, 0, z, rgb('#ff2f5e')); this.oval(-z * 0.4, -z * 0.36, z * 0.22, z * 0.15, WHITE, 1, 1, -0.6); } else { this.star(0, 0, z * 1.28, INK, 1, 5, 0.54); this.star(0, 0, z * 1.02, rgb('#ffc21a'), 1, 5, 0.52); this.oval(-z * 0.26, -z * 0.24, z * 0.16, z * 0.1, WHITE, 1, 1, -0.6); } return; }
+    if (R.heart > 0.5 || R.star > 0.5 || R.swirl > 0.5) { const u = clamp(Math.max(R.heart, R.star, R.swirl) * 2 - 1) - 1, z = clamp(w * 0.86, 36, 56) * (0.94 + 0.06 * Math.sin(this.time * 7)) * Math.max(0.02, 1 + 2.2 * u * u * u + 1.2 * u * u); this.frame(side * this.ex, this.ey, 1); if (R.swirl > 0.5) { for (let i = 0; i <= 44; i++) { const a = i * 0.38 + this.time * 3 * side, r = i / 44 * z; A[i] = Math.cos(a) * r; B[i] = Math.sin(a) * r; } this.ink(A, B, 0, 44, () => 7.5 * lw, INK); } else if (R.heart > 0.5) { this.heart(0, 0, z * 1.16, INK); this.heart(0, 0, z, rgb('#ff2f5e')); this.oval(-z * 0.4, -z * 0.36, z * 0.22, z * 0.15, WHITE, 1, 1, -0.6); } else { this.star(0, 0, z * 1.28, INK, 1, 5, 0.54); this.star(0, 0, z * 1.02, rgb('#ffc21a'), 1, 5, 0.52); this.oval(-z * 0.26, -z * 0.24, z * 0.16, z * 0.1, WHITE, 1, 1, -0.6); } return; }
     const gx = R['gx' + s] * side, gy = -R['gy' + s], La = LASHES[M.lash.style], [, n, len, bw, curl, fan, from, to, nl, lx = NONE] = La, lash = rgb(M.lash.color), lsw = smooth(0.08, 0.6, o);
     /** One lash: a short stroke that is thick where it grows and curves to a point. */
     const one = (px, py, t, l, dn, b2, cl, c, fn = 0.62) => { const a = dn ? lerp(1.9, 0.7, t) : lerp(lerp(2.1, 0.7, t), lerp(-2.25, lerp(-1.2, -0.16, fn), t ** 1.15), lsw), d0 = Math.cos(a), d1 = Math.sin(a), up = dn ? 1.57 : lerp(1.57, -1.57, lsw), a2 = a + (up - a) * clamp(cl * 0.62, 0, 1), e0 = Math.cos(a2), e1 = Math.sin(a2), tx = px + d0 * l * 0.6 + e0 * l * 0.46, ty = py + d1 * l * 0.6 + e1 * l * 0.46, g = hi ? 6 : 3; this.bez(px, py, px + d0 * l * 0.42, py + d1 * l * 0.42, tx - e0 * l * 0.3, ty - e1 * l * 0.3, tx, ty, g); this.ink(A, B, 0, g, q => b2 * (1 - q) ** 0.9 + 0.3, c, 1, { cut0: 0 }); };
@@ -101,7 +102,7 @@ export class Face extends Pen {
       const g = lerp(0.6, 1.4, E.shine ?? 0.5), ix = gx * w * 0.24, iy = gy * hu * 0.2; this.band(X, U, L, 0, N, INK); this.ink(X, L, 1, N - 1, () => 2.4, INK); if ((E.hi ?? 0) < 6 && (E.shine ?? 0.5) > 0.02) { this.oval(ix - w * 0.24 * side, lerp(-hu, hl, 0.4) + iy, w * 0.072 * g, (hu + hl) * 0.235 * g, WHITE); if (E.hi === 1) this.oval(ix + w * 0.26 * side, lerp(-hu, hl, 0.68) + iy, w * 0.06 * g, w * 0.06 * g, WHITE); }
     } else if (!shut) {
       // the white of the eye, shaded in one step under the lid, with the iris drawn into the same patch so the lids always cover it
-      const ir = S.iris * k * lerp(0.72, 1.28, E.iris), ry = ir * (S.tall || 1), ix = clamp(gx * w * 0.42, -(w - ir * 0.66), w - ir * 0.66), iy = (S.iy || 0) * k + gy * (hu + hl) * 0.2, pr = S.dark ? 1.4 : lerp(0.36, 0.76, E.pupil) * (1 + R.pup * 0.32), base = S.bare ? skin : null, kind = 1 + (side > 0 ? 0 : 1) + (S.slit ? 2 : S.star ? 4 : 0), V = [0, 0.1, 0.13, 1], lit = [0.8, 0.8, 1, 1], row = this.n;
+      const ir = S.iris * k * lerp(0.72, 1.28, E.iris), ry = ir * (S.tall || 1), ix = clamp(gx * w * 0.42, -(w - ir * 0.66), w - ir * 0.66), iy = (S.iy || 0) * k + gy * (hu + hl) * 0.2, pr = S.dark ? 1.4 : lerp(0.36, 0.76, E.pupil) * (1 + R.pup * 0.32), base = S.bare ? skin : null, kind = 1 + (side > 0 ? 0 : 1) + (S.slit ? 2 : S.star ? 4 : 0), V = [0, 0.09, 0.3, 1], lit = [0.7, 0.8, 0.97, 1], row = this.n;
       for (let r = 0; r < 4; r++) for (let i = 0; i <= N; i++) { const y = lerp(U[i], L[i], V[r]), q = lit[r]; this.v(X[i], y, base || [q, q * lerp(0.97, 0.99, q), q * lerp(1.06, 0.975, clamp((q - 0.8) * 5))], 1, 0, (X[i] - ix) / ir, (y - iy) / ry, pr, kind); if (r && i) { const b = row + r * (N + 1) + i; this.t(b - N - 2, b - 1, b - N - 1); this.t(b - N - 1, b - 1, b); } }
       if (R.tear > 0.2) { for (let i = 0; i <= N; i++) A[i] = Math.max(U[i], L[i] - 9 * k * R.tear); this.band(X, A, L, 1, N - 1, rgb('#bfe6ff'), rgb('#e8f6ff'), 0.85); }
     }
@@ -187,7 +188,7 @@ export class Face extends Pen {
     const { look, HD, INK, skin, hi } = this, G = hi ? 28 : 14, M = look.mouth, S = MOUTHS[M.style], F = S[8] || NONE, mk = look.makeup, size = lerp(0.72, 1.28, M.size ?? 0.5), th = this.thin * lerp(0.34, 0.86, M.line ?? 0.5) * lerp(0.92, 1.06, size), y0 = -HD.mouthY * PX, smile = Math.max(0, (R.mL + R.mR) / 2), cu = (M.curve - 0.5) * 1.4, room = (HD.mouthY - HD.chinY) * PX, face = HD.round(HD.atY(HD.mouthY).w * 0.66, HD.mouthY) * PX, ink = (M.color ?? 'auto') === 'auto' ? INK : rgb(M.color);
     const w = Math.min(face, (30 * (S[1] / 0.11) ** 0.78 * lerp(0.72, 1.36, M.width) * size * (1 + R.mw * 0.36) + smile * 9) * (1 - R.pout * 0.4)), cL = clamp(S[2] + cu + R.mL + (S[6] > 0 ? S[6] : 0) * 0.8, -1.3, 1.4), cR = clamp(S[2] + cu + R.mR + (S[6] < 0 ? -S[6] : 0) * 0.8, -1.3, 1.4), avg = (cL + cR) / 2, bow = clamp(S[5] + ((M.bow ?? 0.5) - 0.5) * 0.9);
     // how far the lips part: the style's own gap, the jaw, and lifted lips; always leaves a chin
-    const drop = JAW * PX * R.jaw, op = clamp((S[7] * (1 - R.press) + R.jaw * 0.62) * 80 * lerp(0.8, 1.15, M.size ?? 0.5) + (R.upL + R.loL) * 5 * (1 - R.press), 0, room * 0.66 + drop), wide = smooth(3, 24, op), full = lerp(0.35, 1.9, M.thick) * size * 0.72 * (1 + R.pout * 0.6) * (1 - R.press * 0.7) * (1 - 0.3 * smile), painted = mk.lip.style > 0, lt = (S[3] || (painted ? 6 : 0)) * full * lerp(0.5, 1.5, M.up ?? 0.5), lb = (S[4] || (painted ? 8 : 0)) * full * lerp(0.5, 1.5, M.lo ?? 0.5), lips = lt + lb > 5, open = op > 4, zig = F.zig || R.wob;
+    const drop = JAW * PX * R.jaw, op = clamp((S[7] * (1 - R.press) + R.jaw * 0.62) * 80 * lerp(0.8, 1.15, M.size ?? 0.5) + (R.upL + R.loL) * 5 * (1 - R.press), 0, room * 0.66 + drop), wide = smooth(3, 24, op), full = lerp(0.35, 1.9, M.thick) * size * 0.72 * (1 + R.pout * 0.6) * (1 - R.press * 0.7) * (1 - 0.3 * smile), painted = mk.lip.style > 0, bare = F.cat || F.zig || F.pts || R.wob > 0.3 ? 0 : 1, lt = (S[3] || (painted ? 6 : 4.4 * bare)) * full * lerp(0.5, 1.5, M.up ?? 0.5), lb = (S[4] || (painted ? 8 : 6.2 * bare)) * full * lerp(0.5, 1.5, M.lo ?? 0.5), lips = lt + lb > 3, open = op > 4, zig = F.zig || R.wob;
     // an open smile is nearly straight along the top and deep below, like a slice of melon
     const K = lerp(10, 21, clamp(w / 66)) * lerp(1, 0.5, wide * (avg > 0 ? 1 : 0.3)), yR = -cR * K, yL = -cL * K, yc = avg * K * 0.55;
     this.frame((F.shift || 0) * 200 + (cL - cR) * 4 + ((M.x ?? 0.5) - 0.5) * 100, y0, 1, ((M.tilt ?? 0.5) - 0.5) * 0.9);
@@ -238,7 +239,7 @@ export class Face extends Pen {
     if (R.gloom > 0.1) { this.frame(0, 0); for (let i = 0; i < 7; i++) this.line(-108 + i * 36, -150, -108 + i * 36, -104 + (i % 3) * 14, swell(4.6, 0.6, 0), rgb('#3b3f78'), R.gloom * 0.55); }
   }
   /** Redraw everything for rig R. Far away the lines are simpler and a little bolder, so a face still reads. */
-  update(R, time, hi = true) { const thin = this.thin; if (!hi) this.thin *= 1.18; this.start(hi); this.time = time; this.under(R); this.nose(R); this.mouth(R); this.eye(-1, R); this.eye(1, R); this.top = this.m; this.brows(R); this.over(R); this.thin = thin; this.finish(R, this.HD, this.oy, skinWeights); this.coat.visible = hi && !this.hands && this.m > this.top; this.geo2.setDrawRange(this.top, this.m - this.top); }
+  update(R, time, hi = true) { const thin = this.thin; if (!hi) this.thin *= 1.18; this.start(hi); this.time = time; this.under(R); this.nose(R); this.mouth(R); this.eye(-1, R); this.eye(1, R); this.top = this.m; this.brows(R); this.over(R); this.thin = thin; this.finish(R, this.HD, this.oy, skinWeights); const sn = this.seen; this.coat.visible = hi && this.m > this.top && sn[0] + sn[1] > 0.02; this.own.uSeen.value.set(sn[0], sn[1]); this.geo2.setDrawRange(this.top, this.m - this.top); }
 }
 /** How strongly each skin push is on for this rig. Shared by the skin mesh and the features. */
 export const skinWeights = (R, out = f32(MORPHS.length)) => { out[0] = R.jaw * (1 - R.press * 0.5); out[1] = R.puff; out[2] = Math.max(R.chkL, R.mL * 0.35); out[3] = Math.max(R.chkR, R.mR * 0.35); out[4] = R.nose; out[5] = R.pout; out[6] = (R.brL + R.brR) / 2; return out; };

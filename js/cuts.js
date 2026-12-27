@@ -3,7 +3,6 @@
 import { lerp, smooth } from './geo.js';
 import { Sculptor, along } from './locks.js';
 import './strands.js';
-import { LINES, cells, curve } from './hair.js';
 import { CUTS, D, back, sweep } from './kit.js';
 
 const TURN = [0, 20, 40, 60, 76, 90, 108, 130, 155, 180];
@@ -108,11 +107,3 @@ CUTS['flicked-curtains'] = bar => {
   return s.finish();
 };
 
-/* ---------- Rounded afro: one round form, its surface marked with soft curls ---------- */
-CUTS['afro'] = b => {
-  const hi = b.q > 0.6, size = 98 * b.V * lerp(0.76, 1.22, b.L), dots = cells(230), line = curve([[0, 54], [28, 56], [48, 65], [62, 88], [74, 106], [96, 116], [116, 124], [140, 131], [180, 133]]);
-  b.cap({ line, nu: hi ? 96 : 48, nv: hi ? 42 : 20, edge: a => lerp(0.6, 0.5, smooth(20, 80, a)), soft: 0.6, vol: (az, th) => size * lerp(1.1, 0.86, smooth(10, 100, th)), bump: (az, th) => 10 * dots(az, th) - 5, cell: dots, shade: (az, th, t) => lerp(1, 0.8, smooth(0.86, 1, t)) });
-};
-
-/* ---------- Buzz cut: clipped to one even length, a clean line at the forehead and temples ---------- */
-CUTS['buzz-cut'] = b => { b.cap({ line: 'sharp', vol: () => lerp(4, 9, b.L), edge: 0.05, soft: 0.8, den: (az, th) => { const L = LINES.sharp(Math.abs(az)); return smooth(L + 1, L - 9, th) * 0.94; } }); };

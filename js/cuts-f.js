@@ -47,9 +47,12 @@ CUTS['big-cloud'] = bar => {
   s.dome(FIVE, [[0, 58, 58, 58, 58, 58], [18, 62, 64, 66, 64, 62], [34, 58, 68, 76, 74, 70], [48, 44, 64, 86, 83, 77], [62, 26, 50, 94, 89, 81], [76, 15, 34, 98, 91, 80], [92, 10, 22, 98, 89, 74], [112, 8, 17, 90, 80, 64], [140, 7, 14, 74, 62, 46], [170, 7, 12, 50, 40, 28]]);
   s.drape = d => [lerp(1, .95, smooth(.04, .28, d)), 1 - .05 * smooth(0, .2, d), lerp(1, .8, smooth(.04, .3, d))];
   s.cap({ line: EDGE.hide, tone: -.2, under: 10 }); inner(s, lined(144 + len, 140 + len), { w: 122, tone: -.16, from: 60, tip: .9, taper: 6 });
-  s.cloud({ seed: 4, R: 64, h: .66, low: along([[0, 30], [32, 34], [44, 58], [52, 120], [70, 138 + len], [120, 140 + len], [180, 138 + len]]) });
+  const low = along([[0, 30], [32, 34], [44, 58], [52, 118], [70, 134 + len], [120, 136 + len], [180, 134 + len]]);
+  // spirals at the lower edge first, then curl over curl up to the crown, no two alike
+  for (let i = 0; i < 26; i++) { const q = i * 7.3, a = 56 + (i + rnd(q) * .5) * 248 / 26, b = Math.abs(((a + 540) % 360) - 180), t = low(b) + 6 + 12 * rnd(q + 1); s.ringlet({ sec: b < 104 ? 'side' : 'back', p: [[a, t - 58, 2], [a + 2 * (rnd(q + 2) - .5), t - 30, 12], [a + 5 * (rnd(q + 3) - .5), t, 14 + 12 * rnd(q + 4)]], r: 13 + 4 * rnd(q + 5), pitch: 40 + 10 * rnd(q + 6), w: 26, dir: i % 2 ? 1 : -1, sheen: .5, tone: (rnd(q + 7) - .5) * .12 }); }
+  s.curls({ low, size: 84, round: 372, seed: 4, h: 20, w: .56, lift: 8, spin: 75, big: .34, pack: .6, o: { sheen: .6 } });
   // round the face, each one placed
-  for (const [a, t, R, z] of [[-57, 128, 50, 22], [-56, 110, 52, 24], [-56, 92, 50, 22], [-54, 74, 52, 25], [-48, 58, 54, 23], [57, 130, 50, 22], [57, 112, 52, 24], [56, 94, 50, 22], [54, 76, 52, 25], [49, 60, 54, 23]]) s.puff(a, t, R, { z, h: R * .5 });
+  for (const [a, t, R, z] of [[-57, 124, 78, 22], [-56, 106, 82, 24], [-56, 88, 78, 22], [-53, 71, 82, 25], [-46, 55, 82, 23], [57, 126, 78, 22], [57, 108, 82, 24], [56, 90, 78, 22], [53, 73, 82, 25], [47, 57, 82, 23]]) s.comma(a, t, R, { z, h: 16, dir: a > 0 ? 1 : -1, spin: 24 * Math.sin(t), w: R * .52, lift: 6, sheen: .6 });
   // the forehead: hair cut to one line over the clear eye, then the wide lock over the other
   for (const [a, t, w] of [[-36, 58, 66], [-23, 57, 64], [-10, 58, 60]]) s.lock({ sec: 'fringe', face: 1, p: [[a * 1.2, 22, 2], [a * 1.08, 38, 14], [a, 50, 12], [a, t, 5]], w, h: 8, belly: .8, root: .5, taper: 6, tip: .85, z: 24, sheen: .4, n: s.rows(12) });
   s.lock({ sec: 'fringe', face: 1, p: s.fall([[-10, 24, 2], [2, 38, 16], [7, 54, 18], [13, 74, 14], [20, 94, 11], [22, 110, 10], [17, 124, 11]], null, 4), w: 152, h: 12, belly: .62, root: .4, taper: 1.9, z: 28, sheen: .55, n: s.rows(26) }).lock({ sec: 'fringe', face: 1, p: s.fall([[14, 28, 2], [28, 42, 14], [36, 60, 14], [40, 80, 10], [42, 97, 8]], null, 4), w: 74, h: 10, belly: .6, root: .4, taper: 1.7, z: 25, sheen: .5, n: s.rows(18) });

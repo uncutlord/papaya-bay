@@ -14,8 +14,8 @@ let ramp;
 export const tex = (n, fn, repeat) => { const c = document.createElement('canvas'); c.width = c.height = n; fn(c.getContext('2d'), n); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; };
 const S01 = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, RAMPS = {
   cloth: x => 0.04 * S01(0.2, 0.5, x) + 0.92 * S01(0.5, 0.548, x) + 0.04 * S01(0.6, 1, x),        // shade, one crisp step, then flat light
-  skin: x => 0.05 * S01(0.15, 0.42, x) + 0.92 * S01(0.44, 0.505, x) + 0.03 * S01(0.6, 0.95, x),        // the same two flat tones, met by a short soft edge
-  hair: x => 0.1 * S01(0.1, 0.4, x) + 0.8 * S01(0.44, 0.52, x) + 0.1 * S01(0.6, 0.9, x), // flat light, flat shade, one clean step between them
+  skin: x => 0.22 * S01(0.12, 0.5, x) + 0.58 * S01(0.36, 0.6, x) + 0.2 * S01(0.56, 0.96, x),        // skin turns from light to shade softly, so cheekbones, nose and jaw can be seen
+  hair: x => 0.45 * S01(0.12, 0.9, x) + 0.55 * S01(0.36, 0.64, x), // hair turns from light to shade softly
 };
 /** Light ramps. Cast shadows land on exactly the same shade as turned-away sides. */
 export const toonRamp = (kind = 'cloth') => { ramp ??= {}; if (ramp[kind]) return ramp[kind]; const n = 256, d = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { const v = RAMPS[kind](i / (n - 1)) * 255; d.set([v, v, v, 255], i * 4); } const t = (ramp[kind] = new THREE.DataTexture(d, n, 1)); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
@@ -32,7 +32,7 @@ export function toon(o = {}, { gloss = 0, sharp = 24, rim = 1, warm = 0, clear =
     s.fragmentShader = ROOM_GLSL + 'uniform vec3 uRim, uKeyC, uKey, uFill;\nuniform float uRimK, uGloss, uSharp, uRimM, uWarm, uToe, uPlum;\n' + s.fragmentShader.replace('#include <tonemapping_fragment>', '{ float pbM = max( 0.0, min( gl_FragColor.r, min( gl_FragColor.g, gl_FragColor.b ) ) ); gl_FragColor.rgb += uToe * ( ( pbM < 0.04 ? 0.4 * sqrt( pbM ) : pbM + 0.04 ) - pbM ); }\n#include <tonemapping_fragment>').replace('#include <opaque_fragment>', `vec3 pbV = normalize( vViewPosition ), pbL = normalize( ( viewMatrix * vec4( uKey, 0.0 ) ).xyz ); float pbN = dot( normal, pbL ), pbF = clamp( dot( normal, pbV ), 0.0, 1.0 );
 outgoingLight += uFill * diffuseColor.rgb * ( 0.45 + 0.55 * pbF ) + pbRoom( vViewPosition ) * diffuseColor.rgb * 0.8;
 outgoingLight += uRim * uRimK * uRimM * smoothstep( 0.66, 0.9, 1.0 - pbF ) * smoothstep( -0.25, 0.4, normal.y + 0.3 * pbN ) * ( 0.2 + diffuseColor.rgb * 0.8 );
-if ( uPlum > 0.0 ) outgoingLight *= mix( vec3( 1.0 ), vec3( 0.66, 0.6, 0.68 ), uPlum * ( 1.0 - smoothstep( -0.13, 0.0, pbN ) ) );
+if ( uPlum > 0.0 ) outgoingLight *= mix( vec3( 1.0 ), vec3( 0.66, 0.6, 0.68 ), uPlum * ( 1.0 - smoothstep( -0.42, 0.08, pbN ) ) );
 if ( uWarm > 0.0 ) outgoingLight += diffuseColor.rgb * vec3( 0.12, 0.0, -0.02 ) * uWarm * ( 1.0 - smoothstep( 0.0, 0.09, abs( pbN - 0.05 ) ) );
 if ( uGloss > 0.0 ) outgoingLight += uKeyC * uGloss * smoothstep( 0.34, 0.6, pow( max( dot( normal, normalize( pbL + pbV ) ), 0.0 ), uSharp ) ) * ( 0.12 + diffuseColor.rgb * 0.6 );
 #include <opaque_fragment>`);
@@ -93,12 +93,17 @@ export function hairInk() {
   const own = { uStrand: { value: strandTex() }, uGleam: { value: 1 } }, m = toon({ side: THREE.DoubleSide }, { rim: 0.25, tones: 'hair', toe: 1, clear: 0.3 }), base = m.onBeforeCompile; m.userData.hair = own;
   m.onBeforeCompile = s => {
     base(s); if (PLAIN.on) return; Object.assign(s.uniforms, own);
-    s.vertexShader = 'attribute vec4 flow;\nvarying vec4 vFlow;\nvarying vec2 vInk;\nvarying vec3 vBare;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-vFlow = flow; vInk = uv; vBare = vec3( 0.0 );
-if ( uv.x < -0.5 ) { float k = - uv.x - 1.0, r = floor( k / 65536.0 ), q = floor( ( k - r * 65536.0 ) / 256.0 ); vBare = vec3( r, q, k - r * 65536.0 - q * 256.0 ) / 255.0; vBare *= vBare; vInk.x = 0.0; }`).replace('#include <project_vertex>', `#include <project_vertex>
+    s.vertexShader = 'attribute vec4 flow;\nattribute vec3 run;\nattribute vec4 hue;\nvarying vec4 vFlow, vHue;\nvarying vec2 vInk;\nvarying vec3 vBare, vRunV;\n' + s.vertexShader.replace('#include <defaultnormal_vertex>', `#include <defaultnormal_vertex>
+{ vec3 hr = run;
+#ifdef USE_SKINNING
+hr = vec4( skinMatrix * vec4( hr, 0.0 ) ).xyz;
+#endif
+vRunV = normalMatrix * hr; }`).replace('#include <begin_vertex>', `#include <begin_vertex>
+vFlow = flow; vInk = uv; vBare = vec3( 0.0 ); vHue = hue;
+if ( uv.x < -0.5 ) { float k = - uv.x - 1.0, r = floor( k / 65536.0 ), q = floor( ( k - r * 65536.0 ) / 256.0 ); vBare = vec3( r, q, k - r * 65536.0 - q * 256.0 ) / 255.0; vBare *= vBare; vInk.x = 0.0; } else if ( uv.x > 1.5 ) { vBare.x = 1.0; vInk.x -= 2.0; }`).replace('#include <project_vertex>', `#include <project_vertex>
 // which lock lies on top: drawn a few millimetres nearer than the one it covers, so its edge stays one clean line where the two run into each other
 if ( flow.w < 9.5 ) { float zb = floor( flow.z ) * 0.001; vec4 zq = projectionMatrix * vec4( mvPosition.xyz * ( 1.0 - zb / max( length( mvPosition.xyz ), 0.3 ) ), 1.0 ); gl_Position.z = zq.z / zq.w * gl_Position.w; }`);
-    s.fragmentShader = `uniform sampler2D uStrand; uniform float uGleam; varying vec4 vFlow; varying vec2 vInk; varying vec3 vBare;
+    s.fragmentShader = `uniform sampler2D uStrand; uniform float uGleam; varying vec4 vFlow, vHue; varying vec2 vInk; varying vec3 vBare, vRunV;
 float hkHash( vec2 p ) { return fract( sin( dot( p, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ); }
 ` + s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 float hkU = vFlow.x, hkT = vFlow.y, hkW = vFlow.w, hkR = hkU, hkV = hkT * 0.5, hkE = abs( hkU ); vec4 hkS = vec4( 0.5 ); vec3 hkRun = vec3( 0.0, 1.0, 0.0 ), hkN = normal;
@@ -106,21 +111,22 @@ if ( hkW > 19.5 && hkW < 21.5 ) {
   // clipped hair: short dashes in staggered rows, thinning out to bare skin. flow: turn, millimetres down the head, -, how much hair
   float d = hkW - 20.0, px = max( length( vec2( dFdx( vFlow.y ), dFdy( vFlow.y ) ) ), 1e-4 ), on = 0.0, light = 0.0; vec3 hair = diffuseColor.rgb;
   for ( int k = 0; k < 3; k ++ ) {
-    float fk = float( k ), L = 7.4 - 1.1 * fk, y = vFlow.y / L + 0.37 * fk, r = floor( y ), n = floor( 1194.0 * sin( clamp( ( r + 0.5 - 0.37 * fk ) * L / 190.0, 0.1, 1.5 ) ) / 2.3 ), u = ( vFlow.x / 360.0 + 2.0 ) * n + hkHash( vec2( r, fk ) ), h = hkHash( vec2( mod( floor( u ), n ), r + fk * 31.0 ) );
+    float fk = float( k ), L = 7.4 - 1.1 * fk, y = ( vFlow.y + 2.9 * sin( vFlow.x * 0.157 + fk * 2.0 ) + 2.1 * sin( vFlow.x * 0.42 + vFlow.y * 0.17 + fk ) + 1.3 * sin( vFlow.x * 1.13 + fk * 4.0 ) ) / L + 0.37 * fk, r = floor( y ), n = floor( 1194.0 * sin( clamp( ( r + 0.5 - 0.37 * fk ) * L / 190.0, 0.1, 1.5 ) ) / 2.3 ), u = ( vFlow.x / 360.0 + 2.0 ) * n + hkHash( vec2( r, fk ) ), h = hkHash( vec2( mod( floor( u ), n ), r + fk * 31.0 ) );
     vec2 q = vec2( fract( u ) - 0.5, fract( y ) ); q.x += ( h * 7.0 - floor( h * 7.0 ) - 0.5 ) * 0.7 * ( q.y - 0.4 ); float e = px * 0.35;
     float m = ( 1.0 - smoothstep( 0.24 - e, 0.24 + e, abs( q.x ) + 0.2 * q.y * q.y ) ) * smoothstep( 0.0, 0.16, q.y ) * smoothstep( 1.0, 0.72, q.y ) * step( h, d * 1.12 - 0.05 ); if ( m > on ) { on = m; light = h; }
   }
-  float far = smoothstep( 0.9, 2.6, px ); if ( d < mix( 0.58 * ( 1.0 - on ), 0.6 * hkHash( floor( gl_FragCoord.xy ) ), far ) || d < 0.03 ) discard; vec3 near = mix( vBare, hair * 0.88, smoothstep( 0.18, 0.95, d ) * 0.985 ); near = mix( near, hair * ( 0.7 + 0.95 * fract( light * 13.0 ) ), on );
+  float far = smoothstep( 0.9, 2.6, px ); if ( d < mix( 0.9 * ( 1.0 - on ), 0.62 * hkHash( floor( gl_FragCoord.xy ) ) + 0.2, far ) || d < 0.05 ) discard; vec3 near = mix( vBare, hair * 0.88, smoothstep( 0.18, 0.95, d ) * 0.985 ); near = mix( near, hair * ( 0.7 + 0.95 * fract( light * 13.0 ) ), on );
   diffuseColor.rgb = mix( near, mix( vBare, hair, d ), far ); hkW = 0.0;
 } else if ( hkW > 49.5 ) {
   // coils: small spirals packed over the form, each wound its own way. flow: turn, millimetres down, size of one coil, place from crown to edge
-  float az = radians( vFlow.x ), S = 17.0 * vFlow.z, y = ( vFlow.y + 9.0 * sin( az * 5.0 + vFlow.y * 0.031 ) + 3.4 * sin( az * 13.0 - vFlow.y * 0.052 ) + 1.6 * sin( az * 23.0 + vFlow.y * 0.09 ) ) / S, px = max( fwidth( y ), 1e-4 ), best = 9.0, seed = 0.0; vec2 q = vec2( 0.0 ); hkT = hkW - 50.0;
-  for ( int k = 0; k < 2; k ++ ) { float r = floor( y - 0.5 ) + float( k ), n = max( 5.0, floor( 1634.0 * sin( clamp( ( r + 0.5 ) * S / 260.0, 0.05, 1.45 ) ) / S ) ), u = ( vFlow.x / 360.0 + 2.0 ) * n + 0.5 * mod( r, 2.0 ) + 0.22 * sin( az * 9.0 + vFlow.y * 0.05 );
+  float az = radians( vFlow.x ), S = 17.0 * vFlow.z, coat = floor( hkW - 50.0 ), y = ( vFlow.y + coat * 5.3 + 9.0 * sin( az * 5.0 + vFlow.y * 0.031 ) + 3.4 * sin( az * 13.0 - vFlow.y * 0.052 ) + 1.6 * sin( az * 23.0 + vFlow.y * 0.09 ) ) / S, px = max( fwidth( y ), 1e-4 ), best = 9.0, seed = 0.0; vec2 q = vec2( 0.0 ); hkT = fract( hkW );
+  for ( int k = 0; k < 2; k ++ ) { float r = floor( y - 0.5 ) + float( k ), n = max( 5.0, floor( 1634.0 * sin( clamp( ( r + 0.5 ) * S / 260.0, 0.05, 1.45 ) ) / S ) ), u = ( vFlow.x / 360.0 + 2.0 ) * n + 0.5 * mod( r, 2.0 ) + 0.22 * sin( az * 9.0 + vFlow.y * 0.05 ) + 0.37 * coat;
     for ( int j = 0; j < 2; j ++ ) { float c = floor( u - 0.5 ) + float( j ), id = mod( c, n ), h1 = hkHash( vec2( id, r ) ), h2 = hkHash( vec2( r + 7.0, id ) ); vec2 v = vec2( u - c - 0.5 - ( h1 - 0.5 ) * 0.5, y - r - 0.5 - ( h2 - 0.5 ) * 0.5 ); float dd = dot( v, v ); if ( dd < best ) { best = dd; q = v; seed = h1; } } }
   float rho = sqrt( best ), way = seed > 0.5 ? 1.0 : -1.0, turn = fract( rho * 2.5 + way * atan( q.y, q.x ) / 6.2832 + seed * 5.0 ), ridge = sin( 3.1416 * turn ), hgt = ( 1.0 - smoothstep( 0.2, 0.78, rho ) ) * 0.7 + 0.3 * ridge, far = smoothstep( 0.1, 0.42, px );
+  if ( coat > 0.5 && mix( hgt + 0.3 * ( seed - 0.5 ), seed, far ) < 0.12 + 0.16 * coat ) discard;
   vec3 pdx = dFdx( vViewPosition ), pdy = dFdy( vViewPosition ), c1 = cross( pdy, normal ), c2 = cross( normal, pdx ); float dt = dot( pdx, c1 ); vec3 gr = sign( dt ) * ( dFdx( hgt ) * c1 + dFdy( hgt ) * c2 );
-  normal = normalize( ( abs( dt ) + 1e-10 ) * normal + gr * 0.0052 * vFlow.z * ( 1.0 - far ) );
-  diffuseColor.rgb *= mix( mix( 0.52, 1.3, ridge ) * mix( 1.08, 0.5, smoothstep( 0.36, 0.72, rho ) ) * ( 0.86 + 0.28 * seed ), 0.92, far ); hkW = 0.0;
+  normal = normalize( ( abs( dt ) + 1e-10 ) * normal + gr * 0.0034 * vFlow.z * ( 1.0 - far ) );
+  diffuseColor.rgb *= mix( mix( 0.66, 1.22, ridge ) * mix( 1.1, 0.6, smoothstep( 0.3, 0.72, rho ) ) * ( 0.88 + 0.24 * seed ), 0.96, far ) * ( 0.8 + 0.09 * coat ); hkW = 0.0;
 } else if ( hkW > 39.5 ) {
   // a plait: strands crossing over the middle from both sides. flow: round it -1..1, crossings along it, which one, root to tip
   hkT = hkW - 40.0; float xx = hkE < 0.5 ? hkU * 2.0 : ( 1.0 - hkE ) * 2.0 * sign( hkU ), p = vFlow.y + 0.5 * step( 0.0, xx ) - abs( xx ) * 0.62; hkR = p * 2.0; hkU = fract( p ) * 2.0 - 1.0; hkV = abs( xx ) * 0.14 + floor( p ) * 0.31; hkW = 0.42; hkE = abs( hkU );
@@ -130,33 +136,38 @@ if ( hkW > 19.5 && hkW < 21.5 ) {
   hkT = hkW - 30.0; float w = vFlow.y + 0.16 * sin( vFlow.y * 5.1 + vFlow.z * 40.0 ); hkR = hkU + 2.0 * w; hkU = fract( hkU * 0.5 + 0.5 + w ) * 2.0 - 1.0; hkV = vFlow.y * 0.12; hkW = 0.8; hkE = abs( hkU ); hkT = max( hkT, 0.14 );
 }
 if ( hkW > 0.01 ) {
-  vec3 px = dFdx( vViewPosition ), py = dFdy( vViewPosition ), r1 = cross( py, normal ), r2 = cross( normal, px ); float det = dot( px, r1 ), dn = max( abs( det ), 1e-12 ); vec3 side = ( dFdx( hkR ) * r1 + dFdy( hkR ) * r2 ) * sign( det ); float gu = length( side ) / dn; side /= max( length( side ), 1e-9 ); hkRun = normalize( cross( normal, side ) );
+  vec3 px = dFdx( vViewPosition ), py = dFdy( vViewPosition ), r1 = cross( py, normal ), r2 = cross( normal, px ); float det = dot( px, r1 ), dn = max( abs( det ), 1e-12 ); vec3 side = ( dFdx( hkR ) * r1 + dFdy( hkR ) * r2 ) * sign( det ); float gu = length( side ) / dn; side /= max( length( side ), 1e-9 ); if ( dot( vRunV, vRunV ) > 0.01 ) { hkRun = normalize( vRunV ); vec3 sd = cross( hkRun, normal ); side = normalize( sd ) * ( dot( sd, side ) < 0.0 ? - 1.0 : 1.0 ); } else hkRun = normalize( cross( normal, side ) );
   if ( vFlow.w > 29.5 ) {
     // ropes and plaits keep their fine strands
     hkS = texture2D( uStrand, vec2( hkU * 0.5 * hkW + vFlow.z * 13.7, hkV + vFlow.z * 5.1 ) ); float body = smoothstep( 0.0, 0.12, hkT ); normal = normalize( normal + side * ( hkS.g - 0.5 ) * 1.2 * body );
     diffuseColor.rgb *= 1.12 * ( 1.0 - 0.3 * smoothstep( 0.46, 0.14, hkS.r ) * body ) * ( 1.0 - 0.4 * smoothstep( 0.6, 1.0, hkE ) );
   } else if ( hkW < 9.0 ) {
-    // a lock as an illustrator draws it: flat colour, a line along both edges that fades out towards the root, one or two long strokes, a darker side
-    float mm = 1000.0 / max( gu, 1e-3 ), rim = ( 1.0 - hkE ) * mm, pix = max( length( px ), length( py ) ) * 1000.0, id = fract( vFlow.z ), wide = hkW * 62.0;
-    float from = mix( 0.7, 0.1, smoothstep( 34.0, 125.0, wide ) ) + 0.1 * id, down = smoothstep( from, from + 0.3, hkT ), pen = mix( 1.0, 2.3, down ), edge = ( 1.0 - smoothstep( pen - pix * 0.5, pen + pix * 0.9, rim ) ) * down * min( 1.0, pen * 1.6 / pix );
-    float s1 = ( hkU + 0.26 - 0.42 * id ) * mm, s2 = ( hkU - 0.34 - 0.2 * fract( id * 7.0 ) ) * mm, f1 = smoothstep( 0.24 + 0.2 * id, 0.5, hkT ) * smoothstep( 0.86, 0.6, hkT ), f2 = smoothstep( 0.42, 0.66, hkT ) * smoothstep( 0.95, 0.76, hkT ), q1 = 1.25 * f1, q2 = 1.05 * f2;
-    float stroke = ( 1.0 - smoothstep( q1, q1 + pix * 0.9, abs( s1 ) ) ) * f1 * step( 58.0, wide ) * min( 1.0, 1.9 / pix ) + ( 1.0 - smoothstep( q2, q2 + pix * 0.9, abs( s2 ) ) ) * f2 * step( 84.0, wide ) * min( 1.0, 1.7 / pix );
-    float lee = - sign( dot( side, normalize( ( viewMatrix * vec4( uKey, 0.0 ) ).xyz ) ) + 0.12 ), cut = mix( 1.25, 0.34, smoothstep( from + 0.2, 0.97, hkT ) ), aw = pix / mm * 1.2 + 0.02, dark = smoothstep( cut - aw, cut + aw, hkU * lee );
-    diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.76, 0.7, 0.74 ), dark );
-    diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.4, 0.33, 0.37 ), clamp( edge * 0.92 + stroke * 0.55, 0.0, 0.94 ) ); hkS.r = edge + stroke + dark;
+    // a lock of hair: a handful of strands side by side, each a little round, that part from one another on the way down and end in points of their own
+    float mm = 1000.0 / max( gu, 1e-3 ), rim = ( 1.0 - hkE ) * mm, pix = max( length( px ), length( py ) ) * 1000.0, id = fract( vFlow.z ), far = smoothstep( 1.5, 6.0, pix ), wide = hkW * 62.0, blunt = vBare.x, span = 1000.0 / max( length( dFdx( hkT ) * r1 + dFdy( hkT ) * r2 ) / dn, 1e-3 );
+    float n = max( 1.0, floor( wide / 19.0 + 0.5 ) ), key = floor( id * 997.0 + 0.5 ), cu = ( hkU * 0.5 + 0.5 ) * n, ci = min( floor( cu ), n - 1.0 ), cf = ( cu - ci ) * 2.0 - 1.0, rr = hkHash( vec2( ci, key ) );
+    float stop = 1.0 - ( n > 1.5 ? min( 0.3, mix( 46.0, 14.0, blunt ) / span ) : 0.0 ) * rr, slim = min( 0.4, mix( 62.0, 16.0, blunt ) / span ), go = clamp( ( hkT - stop + slim ) / slim, 0.0, 1.0 ), keep = sqrt( max( 0.0, 1.0 - go * go ) );
+    cf += ( rr - 0.5 ) * 0.9 * go * go; if ( abs( cf ) > keep + 0.35 * far || hkT > stop + 0.2 * far ) discard;
+    hkS = texture2D( uStrand, vec2( hkU * hkW * 0.16 + id * 7.31, hkT * 0.3 + id * 3.7 ) ); float part = smoothstep( 0.12, 0.62, hkT ), born = hkT * span / 34.0; if ( hkS.r + 0.1 < ( 1.0 - born ) * 1.1 * ( 1.0 - far ) ) discard; // roots come out of the hair below strand by strand
+    // highlights are fine strands here and there, streaks are whole strands
+    if ( vHue.w > 1.01 ) { float am = vHue.w - 1.0, r5 = hkHash( vec2( ci + 11.0, key ) ), fine = texture2D( uStrand, vec2( hkU * hkW * 0.37 + id * 3.11, hkT * 0.2 + id ) ).r, m = am > 1.5 ? smoothstep( 1.0 - ( am - 2.0 ) * 0.72, 1.04 - ( am - 2.0 ) * 0.72, r5 ) : smoothstep( 1.0 - am * 0.85, 1.25 - am * 0.85, r5 * 0.55 + fine * 0.6 ) * 0.8; diffuseColor.rgb = mix( diffuseColor.rgb, vHue.rgb, m * smoothstep( 0.02, 0.16, hkT ) ); }
+    normal = normalize( normal + side * ( ( hkS.g - 0.5 ) * 0.55 * ( 1.0 - 0.7 * far ) + cf * ( 0.1 + 0.2 * part ) * step( 1.5, n ) ) );
+    diffuseColor.rgb *= 1.0 + ( hkS.r - 0.55 ) * 0.2 * ( 1.0 - 0.6 * far ) + ( hkS.b - 0.5 ) * 0.24 + ( rr - 0.5 ) * 0.1 * part;
+    diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.62, 0.55, 0.58 ), clamp( exp( - rim / 5.0 ) * smoothstep( 0.05, 0.4, hkT ) * ( 1.0 - 0.6 * go ) + 0.32 * part * smoothstep( 0.55, 1.0, abs( cf ) ) * step( 1.5, n ), 0.0, 1.0 ) );
+  } else if ( hkW > 10.0 ) {
+    // the hair that lies on the scalp itself, combed away from the crown
+    float pix = max( length( px ), length( py ) ) * 1000.0, far = smoothstep( 1.5, 6.0, pix ); hkS = texture2D( uStrand, vec2( hkU * 3.0, hkT * 0.55 ) ); normal = normalize( normal + side * ( hkS.g - 0.5 ) * 0.5 * ( 1.0 - 0.7 * far ) * smoothstep( 0.02, 0.2, hkT ) );
+    diffuseColor.rgb *= 1.0 + ( ( hkS.r - 0.55 ) * 0.2 * ( 1.0 - 0.6 * far ) + ( hkS.b - 0.5 ) * 0.2 ) * smoothstep( 0.02, 0.2, hkT );
   }
 }
-{ float open = smoothstep( 0.5, 0.74, vInk.y ); diffuseColor.rgb *= mix( mix( vec3( 0.5, 0.42, 0.46 ), vec3( 0.72, 0.64, 0.69 ), smoothstep( 0.1, 0.5, vInk.y ) ), vec3( 1.0 ), open ); }`).replace('#include <opaque_fragment>', `if ( hkW > 0.01 && vInk.x > 0.01 ) {
-  // the shine: painted chips along one band where the hair turns to face the light, each piece a little longer or shorter than the next
-  vec3 hV = normalize( vViewPosition ), hL = normalize( ( viewMatrix * vec4( uKey.x * 0.5, 1.15, uKey.z * 0.5, 0.0 ) ).xyz ), hH = normalize( hL + hV * 0.85 );
-  float wide = max( hkW * 62.0, 22.0 ), many = max( 1.0, floor( wide / 26.0 + 0.5 ) ), cu = ( hkU * 0.5 + 0.5 ) * many, cid = floor( cu ), key = floor( fract( vFlow.z ) * 997.0 + 0.5 ), r1 = hkHash( vec2( cid, key ) ), r2 = hkHash( vec2( cid + 3.0, key * 0.37 ) ), in_ = abs( fract( cu ) - 0.5 );
-  float c = dot( hkN, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) ) - 0.7 + ( fract( vFlow.z ) - 0.5 ) * 0.03, up = 0.02 + 0.05 * r1, dn2 = 0.03 + 0.06 * r2, w = fwidth( c ) * 0.7 + 0.002, wx = fwidth( cu ) + 0.02;
-  float sp = smoothstep( - dn2 - w, - dn2 + w, c ) * ( 1.0 - smoothstep( up - w, up + w, c ) ) * ( 1.0 - smoothstep( 0.36 - wx, 0.36 + wx, in_ ) ) * step( 0.42, fract( r1 * 7.0 + r2 ) ) * smoothstep( 0.5, 0.56, dot( hkN, hH ) );
-  sp *= smoothstep( 0.05, 0.12, hkT ) * ( 1.0 - smoothstep( 0.7, 0.86, hkT ) ) * smoothstep( 0.62, 0.8, vInk.y ) * step( hkW, 9.0 );
-  outgoingLight += ( diffuseColor.rgb * 0.42 + vec3( 0.02 ) ) * uKeyC * uGleam * min( 1.0, vInk.x * 1.4 ) * sp;
+diffuseColor.rgb *= mix( vec3( 0.42, 0.35, 0.39 ), vec3( 1.0 ), smoothstep( 0.0, 0.95, vInk.y ) );`).replace('#include <opaque_fragment>', `if ( hkW > 0.01 && vInk.x > 0.01 ) {
+  // the shine: light runs round the head in a band across the strands, broken up because no two of them lie quite alike
+  vec3 hV = normalize( vViewPosition ), hL = normalize( ( viewMatrix * vec4( uKey.x * 0.55, 1.0, uKey.z * 0.55, 0.0 ) ).xyz ), hH = normalize( hL + hV );
+  float slip = ( hkS.r - 0.55 ) * 0.34 + ( hkS.b - 0.5 ) * 0.3; vec3 t1 = normalize( hkRun * sign( hkRun.y + 1e-5 ) + hkN * ( slip - 0.02 ) ), t2 = normalize( hkRun * sign( hkRun.y + 1e-5 ) + hkN * ( slip * 0.6 + 0.12 ) );
+  float d1 = dot( t1, hH ), d2 = dot( t2, hH ), a1 = pow( max( 0.0, 1.0 - d1 * d1 ), 45.0 ), a2 = pow( max( 0.0, 1.0 - d2 * d2 ), 9.0 ), on = smoothstep( 0.05, 0.5, dot( hkN, hH ) ) * smoothstep( 0.35, 0.9, vInk.y ) * min( 1.0, vInk.x * 1.4 );
+  outgoingLight += uKeyC * uGleam * on * ( ( diffuseColor.rgb * 0.75 + vec3( 0.035 ) ) * a1 * 0.9 + diffuseColor.rgb * a2 * 0.28 );
 }
 #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => (PLAIN.on ? 'pbPlain' : 'pbLocks2'); return m;
+  m.customProgramCacheKey = () => (PLAIN.on ? 'pbPlain' : 'pbLocksB'); return m;
 }
 let shared; export const hairMats = () => { if (!shared) { const hair = hairToon(); shared = { hair, curl: hair, locks: hairInk(), gloss: toon({ side: THREE.DoubleSide }, { gloss: 0.5, sharp: 48 }), cloth: toon({ side: THREE.DoubleSide }) }; } return shared; };

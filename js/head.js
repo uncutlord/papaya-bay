@@ -5,7 +5,7 @@
 import { Geo, lerp, clamp, smooth, TAU } from './geo.js';
 
 /** How big the head is on its body. */
-export const headSize = v => lerp(1.1, 1.34, v ?? 0.5);
+export const headSize = v => lerp(1.02, 1.24, v ?? 0.5);
 /** Half-width of head the face is measured in (metres, before head size). */
 export const FACE = 0.315;
 const PI = Math.PI;
@@ -62,25 +62,25 @@ const off = v => ((v ?? 0.5) - 0.5) * 2;
 
 /** The sculpt: a function giving how far any point is from the skin, and where the features go. */
 function sculpt(look) {
-  const f = look.face, s = SHAPES[f.shape]?.[1] || {}, g = k => s[k] || 0, M = clamp(f.masc ?? 0.5), m = (M - 0.5) * 2, W = 1 + off(f.width) * 0.1, H = 1 + off(f.height) * 0.09;
+  const f = look.face, s = SHAPES[f.shape]?.[1] || {}, g = k => s[k] || 0, M = clamp(f.masc ?? 0.5), m = (M - 0.5) * 2, W = 1 + off(f.width) * 0.075, H = 1 + off(f.height) * 0.075;
   // landmarks
-  const skull = 1 + g('skull'), fore = 1 + g('fore') + off(f.fore) * 0.09, temp = 1 + g('temp') + off(f.temple) * 0.05, bone = 1 + g('bone') * 0.8 + off(f.bone) * 0.06, cheek = 0.35 + g('cheek') * 0.8 + off(f.cheeks) * 1.2 - 0.15 * m, jaw = 1 + g('jaw') * 0.5 + off(f.jaw) * 0.09, chinW = 1 + g('chinW') * 0.5 + off(f.chinW) * 0.28, chinL = g('chinL') * 0.8 + off(f.chin) * 0.022 + 0.002 * m, len = g('len') * 0.9 + 0.003 * m, foreH = g('foreH') + off(f.brow) * 0.032 - 0.004 * m, sharp = clamp(-0.25 + g('sharp') * 0.7 + off(f.sharp) * 0.8 + 0.15 * m, -1, 1.4);
-  const yB = 0.05, yC = -0.055 - len * 0.2, yK = -0.24 - len * 0.8 - chinL * 0.9, y0 = 0.025, top = 0.318 + foreH, w0 = 0.2425 * skull, wb = 0.2375 * bone, yG = lerp(yC, yK, lerp(0.5, 0.56, M)) + g('jawY') * 0.8;
+  const skull = 1 + g('skull'), fore = 1 + g('fore') + off(f.fore) * 0.09, temp = 1 + g('temp') + off(f.temple) * 0.05, bone = 1 + g('bone') * 0.8 + off(f.bone) * 0.06, cheek = 0.35 + g('cheek') * 0.8 + off(f.cheeks) * 1.2 - 0.15 * m, jaw = 1 + g('jaw') * 0.3 + off(f.jaw) * 0.075, chinW = 1 + g('chinW') * 0.42 + off(f.chinW) * 0.26, chinL = g('chinL') * 0.8 + off(f.chin) * 0.022 + 0.002 * m, len = g('len') * 0.9 + 0.003 * m, foreH = g('foreH') + off(f.brow) * 0.032 - 0.004 * m, sharp = clamp(-0.25 + g('sharp') * 0.7 + off(f.sharp) * 0.8 + 0.15 * m, -1, 1.4);
+  const yB = 0.05, yC = -0.055 - len * 0.2, yK = -0.246 - len * 0.8 - chinL * 0.9, y0 = 0.025, top = 0.318 + foreH, w0 = 0.229 * skull, wb = 0.2245 * bone, yG = lerp(yC, yK, lerp(0.5, 0.57, M)) + g('jawY') * 0.8;
   // front view: half-width at each height. Down the cheek the line keeps turning in, gently on a soft face, late and firmly on a strong one
-  const JAWS = [[0, 1, 1, 0, 0], [0.12, 0.992, 0.994, 0, 0.3], [0.24, 0.968, 0.976, 0.1, 0.8], [0.38, 0.918, 0.934, 0.45, 1], [0.52, 0.836, 0.862, 0.9, 0.7], [0.66, 0.716, 0.752, 1, 0.3], [0.8, 0.55, 0.594, 0.7, 0], [0.92, 0.372, 0.416, 0.25, 0], [1, 0.24, 0.28, 0, 0], [1.2, 0.08, 0.1, 0, 0]], yJ = g('jawY'), lo = t => lerp(yC, yK, t);
-  const VW = draw([[0.36, 0.19 * skull], [0.2, 0.222 * skull], [0.1, 0.2395 * skull], [y0, w0], [-0.018, lerp(0.242 * temp, wb, 0.45)], ...JAWS.map(([t, a, c, kj_, kc]) => [lerp(yC, yK, t) + yJ * kj_ * 0.8, wb * lerp(a, c, M) * (1 + (jaw - 1) * kj_) * (1 + (chinW - 1) * smooth(0.6, 1, t)) + 0.0062 * cheek * kc])]);
+  const JAWS = [[0, 1, 1, 0, 0], [0.12, 0.984, 0.99, 0, 0.3], [0.24, 0.946, 0.966, 0.1, 0.8], [0.38, 0.876, 0.922, 0.45, 1], [0.52, 0.778, 0.852, 0.9, 0.7], [0.66, 0.652, 0.742, 1, 0.3], [0.8, 0.496, 0.586, 0.7, 0], [0.92, 0.342, 0.424, 0.25, 0], [1, 0.226, 0.3, 0, 0], [1.2, 0.07, 0.1, 0, 0]], yJ = g('jawY'), lo = t => lerp(yC, yK, t);
+  const VW = draw([[0.36, 0.181 * skull], [0.2, 0.211 * skull], [0.1, 0.227 * skull], [y0, w0], [-0.018, lerp(0.2255 * temp, wb, 0.4)], ...JAWS.map(([t, a, c, kj_, kc]) => [lerp(yC, yK, t) + yJ * kj_ * 0.8, wb * lerp(a, c, M) * (1 + (jaw - 1) * kj_) * (1 + (chinW - 1) * smooth(0.6, 1, t)) + 0.0046 * cheek * kc])]);
   // side view, front line: forehead, brow, bridge of the nose, lips, chin (the nose itself is modelled on top)
-  const zc = -0.036, zf = 0.2075 - 0.002 * m, VF = draw([[0.36, zf - 0.004], [0.2, zf - 0.001], [0.12, zf - 0.0005], [y0, zf], [0.03, zf], [-0.01, zf - 0.0004], [yC, zf - 0.0008], [lo(0.21), zf - 0.0012], [lo(0.39), zf - 0.0025], [lo(0.535), zf - 0.006], [lo(0.68), zf - 0.0125], [lo(0.815), zf - 0.0225 + 0.003 * m], [lo(0.93), zf - 0.035 + 0.005 * m], [lo(1.12), zf - 0.065]]);
+  const zc = -0.036, zf = 0.2075 - 0.002 * m, VF = draw([[0.36, zf - 0.004], [0.2, zf - 0.001], [0.12, zf], [0.06, zf + 0.0005], [y0, zf - 0.0008], [-0.012, zf - 0.0042], [-0.04, zf - 0.0058], [yC - 0.012, zf - 0.0042], [lo(0.24), zf - 0.0028], [lo(0.39), zf - 0.0026], [lo(0.52), zf - 0.0052], [lo(0.66), zf - 0.0118], [lo(0.78), zf - 0.0152 + 0.003 * m], [lo(0.88), zf - 0.0212 + 0.005 * m], [lo(0.97), zf - 0.036 + 0.006 * m], [lo(1.12), zf - 0.068]]);
   // side view, back line: the back of the skull, then in to the nape
-  const VB = draw([[0.36, -0.28], [0.2, -0.283], [0.12, -0.2835], [y0, -0.2835], [-0.02, -0.274], [-0.06, -0.254], [-0.1, -0.226], [-0.15, -0.186], [-0.24, -0.136], [-0.4, -0.11]]);
+  const VB = draw([[0.36, -0.28], [0.2, -0.283], [0.12, -0.2835], [y0, -0.2835], [-0.02, -0.2795], [-0.06, -0.269], [-0.1, -0.251], [-0.14, -0.224], [-0.19, -0.182], [-0.26, -0.14], [-0.4, -0.11]]);
   // view from above: where the head is widest, and how square its front is
   const VM = draw([[0.36, zc], [0.13, zc], [y0, zc], [-0.02, -0.029], [yC, -0.017], [lo(0.27), -0.012], [lo(0.55), -0.022], [lo(0.8), -0.02], [-0.4, -0.02]]), VN = draw([[0.36, 2.24], [0.13, 2.24], [y0, 2.24], [-0.02, 2.27], [yC, 2.33], [lo(0.25), 2.36 + 0.05 * cheek], [lo(0.47), 2.42 + 0.05 * cheek], [lo(0.68), 2.38 + 0.04 * M], [lo(0.88), 2.26 + 0.22 * M], [lo(1), 2.32 + 0.3 * M], [lo(1.4), 2.4]]);
   // features sit on their own landmarks
-  const eyeX = lerp(0.094, 0.14, look.eyes.gap), eyeY = lerp(-0.082, -0.008, look.eyes.y), noseY = lerp(-0.123, -0.083, look.nose.y) - len * 0.4, mouthY = lerp(-0.167, -0.127, look.mouth.y) - len * 0.6 - chinL * 0.3;
-  const N = look.nose, S = NOSES[N.style]?.[1] || NOSES[0][1], P = 0.0085 * S.P * lerp(0.1, 2.4, N.proj), nw = lerp(0.74, 1.16, N.width) * (0.9 + 0.1 * S.tip), yT = noseY + 0.003 + S.turn * 0.006, yR = yT + 0.06, hd = top - y0;
-  const kj = lerp(0.105, 0.05, clamp((sharp + 1) / 2.4)), yk = 1 / H, xk = 1 / W, slope = (yG - yK) / 0.19;
+  const eyeX = lerp(0.083, 0.124, look.eyes.gap), eyeY = lerp(-0.075, -0.003, look.eyes.y), noseY = lerp(-0.126, -0.087, look.nose.y) - len * 0.4, mouthY = lerp(-0.173, -0.133, look.mouth.y) - len * 0.6 - chinL * 0.3;
+  const N = look.nose, S = NOSES[N.style]?.[1] || NOSES[0][1], P = 0.0168 * S.P ** 0.6 * lerp(0.45, 1.8, N.proj), nw = lerp(0.74, 1.16, N.width) * (0.9 + 0.1 * S.tip), yT = noseY + 0.003 + S.turn * 0.006, yR = yT + 0.06, hd = top - y0;
+  const kj = lerp(0.092, 0.034, clamp((sharp + 1) / 2.4)), yk = 1 / H, xk = 1 / W, slope = (yG - yK) / 0.19;
   // side view, lower line: along the jaw to its corner, up behind it towards the ear, then under the skull to the nape
-  const VJ = draw([[-0.4, 0.05], [-0.3, -0.01], [-0.2, -0.072], [-0.13, -0.1], [-0.092, -0.112], [-0.055, lerp(yG, -0.112, 0.45)], [-0.02, yG - 0.004], [0.03, lerp(yG, yK, 0.34)], [0.085, lerp(yG, yK, 0.72)], [0.125, lerp(yG, yK, 0.93)], [0.155, yK], [0.2, yK + 0.004], [0.3, yK + 0.02]]);
+  const VJ = draw([[-0.4, 0], [-0.3, -0.075], [-0.24, -0.118], [-0.18, -0.142], [-0.13, -0.15], [-0.092, -0.151], [-0.055, lerp(yG, -0.15, 0.4)], [-0.02, yG - 0.004], [0.03, lerp(yG, yK, 0.34)], [0.085, lerp(yG, yK, 0.72)], [0.125, lerp(yG, yK, 0.93)], [0.155, yK], [0.2, yK + 0.004], [0.3, yK + 0.02]]);
   /** Everything but the small forms on the face. */
   const base = (x, y, z) => {
     x = Math.abs(x) * xk; y *= yk; let d;
@@ -92,18 +92,18 @@ function sculpt(look) {
   /** The small forms, as a push outwards at a point of the surface. */
   const relief = (x, y, z) => {
     if (z < 0.02) return 0; x = Math.abs(x) * xk; y *= yk; const on = smooth(0.02, 0.09, z); let d = 0;
-    d -= 0.0016 * bump(x - 0.104, y + 0.014, 0.06, 0.04);                          // eye sockets and the dip between the brows
-    d += 0.001 * M * bump(x - 0.08, y - yB - 0.006, 0.075, 0.022);                                                  // brow
-    d += 0.0018 * bump(x - 0.168, y - yC + 0.03, 0.062, 0.05) * (1 + 0.5 * off(f.bone));                                       // cheekbone
-    d -= 0.0012 * (1 - 0.7 * clamp(cheek, -1, 1.4)) * bump(x - 0.158, y + 0.14, 0.05, 0.045);                                    // the hollow under it
-    d += 0.001 * bump(x, y - mouthY - 0.009, 0.042, 0.012) + 0.0012 * bump(x, y - mouthY + 0.011, 0.032, 0.01) - 0.0006 * bump(x, y - mouthY + 0.031, 0.036, 0.012); // lips and the fold beneath
-    d += 0.0016 * bump(x, y - yK - 0.03, 0.04 * chinW, 0.022);                                                   // chin
+    d -= 0.0022 * bump(x - 0.104, y - eyeY + 0.004, 0.058, 0.036);                          // eye sockets and the dip between the brows
+    d += (0.0008 + 0.0018 * M) * bump(x - 0.085, y - eyeY - 0.062, 0.07, 0.02);                                                  // brow
+    d += 0.0042 * bump(x - 0.158, y - yC + 0.026, 0.05, 0.034) * (1 + 0.6 * off(f.bone));                                       // cheekbone
+    d -= 0.0032 * (1 - 0.7 * clamp(cheek, -1, 1.4)) * bump(x - 0.15, y + 0.138, 0.045, 0.036);                                    // the hollow under it
+    d += 0.0036 * bump(x, y - mouthY - 0.008, 0.034, 0.0085) + 0.0042 * bump(x, y - mouthY + 0.0105, 0.029, 0.0088) - 0.0026 * bump(x, y - mouthY + 0.031, 0.04, 0.0115); // lips and the fold beneath
+    d += 0.004 * bump(x, y - yK - 0.031, 0.04 * chinW, 0.021);                                                   // chin
     if (x < 0.06 && y < yR + 0.02 && y > noseY - 0.045) { // nose: a bridge that widens to a rounded tip, wings beside it, a clean undercut
       const t = clamp((yR - y) / (yR - yT - 0.007)), rise = lerp(t ** 1.75, t ** 1.2, M), v = clamp((yT + 0.002 - y) / (0.021 + 0.004 * S.tip)), under = Math.sqrt(Math.max(0, 1 - v * v)) * smooth(1, 0.8, v), wd = lerp(0.0125, 0.0205 * S.tip ** 0.5, t * t) * nw; d += P * rise * under * Math.exp(-((x / wd) ** 2)); d += P * 0.4 * bump(x - 0.018 * nw, y - yT + 0.007, 0.0085 * nw, 0.0085);
     }
     return d * on;
   };
-  const bd = look.body || {}, hs = headSize(f.size), n0 = (0.046 + 0.005 * (bd.build ?? 0.4)) / hs, NK = { y0: -0.5, y1: -0.13, rx0: n0, rx1: n0 * 1.12 + 0.004, rz0: 0.0455 / hs, rz1: 0.072, z0: 0.006 / hs, z1: -0.03 };
+  const bd = look.body || {}, hs = headSize(f.size), n0 = (0.056 + 0.008 * (bd.build ?? 0.4)) / hs, NK = { y0: -0.5, y1: -0.13, rx0: n0, rx1: n0 * 1.18 + 0.006, rz0: 0.0535 / hs, rz1: 0.084, z0: 0.004 / hs, z1: -0.045 };
   /** The neck: a column that leans forward, thickening where its muscles run up behind the ears. */
   const neckAt = y => { const t = clamp((y - NK.y0) / (NK.y1 - NK.y0)), e = t * t * (1.6 - 0.6 * t); return [lerp(NK.rx0, NK.rx1, e), lerp(NK.rz0, NK.rz1, e), lerp(NK.z0, NK.z1, smooth(0.15, 1, t))]; };
   const neck = (x, y, z) => { const [rx, rz, c] = neckAt(y), a = x / rx, b = (z - c) / rz, k = Math.sqrt(a * a + b * b); return k > 1e-6 ? Math.sqrt(x * x + (z - c) * (z - c)) * (1 - 1 / k) : -rx; };

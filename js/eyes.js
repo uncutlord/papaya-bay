@@ -62,7 +62,7 @@ const SHEET = {};
 /** One style read off at n + 1 places along the lid: { up, lo, th }. */
 export const sheet = (style, n) => (SHEET[style * 100 + n] ??= (() => { const S = EYES[style][1], o = {}; for (const k of ['up', 'lo', 'th']) o[k] = Float32Array.from({ length: n + 1 }, (_, i) => read(S[k], i / n, S.poly && k !== 'th')); return o; })());
 /** Size of an eye from its sliders: overall, across, up and down. */
-export const eyeScale = E => { const k = lerp(0.74, 1.26, E.size); return { k, kw: k * lerp(0.78, 1.22, E.w ?? 0.5), kh: k * lerp(0.7, 1.3, E.h ?? 0.5) }; };
+export const eyeScale = E => { const k = lerp(0.62, 1.12, E.size); return { k, kw: k * lerp(0.78, 1.22, E.w ?? 0.5), kh: k * lerp(0.7, 1.3, E.h ?? 0.5) }; };
 /** How far the open lid, with its line, stands above the pupil, in face pixels. */
 export const lidTop = E => { const S = EYES[E.style]?.[1] || EYES[13][1], { kh } = eyeScale(E); return -Math.min(...S.up) * kh + S.th[3] * 0.6; };
 export const inkWeight = v => lerp(0.62, 1.38, clamp(v ?? 0.5));

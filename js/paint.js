@@ -58,8 +58,16 @@ export const PX = 256 / FACE;
 export function paintSkin(c, size, look, HD, fringe = []) {
   c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.fillStyle = look.skin; c.fillRect(0, 0, size, size); const sx = size / (2 * SPAN * PX), sy = size / (2 * TALL * PX); c.setTransform(sx, 0, 0, sy, size / 2, size / 2 + MIDY * PX * sy); c.lineCap = 'round'; c.lineJoin = 'round';
   const D = look.details, M = look.makeup, dk = parseInt(look.skin.slice(1, 3), 16) < 120, INK = dk ? '#120709' : blend('#1d1114', look.skin, 0.06), warm = dk ? '#b2402f' : '#ff6a55', ex = HD.round(HD.eyeX, HD.eyeY) * PX, ey = -HD.eyeY * PX, ck = ey + 57, hair = look.hair.color, my = -HD.mouthY * PX, ny = -HD.noseY * PX;
-  // the skin itself is one flat colour, with a soft pink oval on each cheek
-  if (!M.blush.style) for (const s of [-1, 1]) patch(c, s * ex * 1.18, ck, 35, 23, warm, (dk ? 0.52 : 0.6) * (D.rosy ?? 0.5));
+  // the forms of the face, painted the way an illustrator would: soft shade where it turns away, soft light where it stands out
+  const lum = hx(look.skin).reduce((a, v) => a + v, 0) / 765, sha = blend(look.skin, lum < 0.3 ? '#0c0205' : lum < 0.5 ? '#3c0f0c' : '#a03c28', 0.62), lit = blend(look.skin, lum < 0.35 ? '#ffb98a' : '#fff1dc', lum < 0.35 ? 0.42 : 0.72), mas = clamp(look.face.masc ?? 0.5), hard = clamp(0.5 + (HD.ed ?? 0) * 0.35);
+  { const N = look.nose, nw = lerp(0.8, 1.25, N.width ?? 0.5) * (HD.nose.S.W ?? 1), S = (x, y, rx, ry, a, k = sha) => { for (const s of [-1, 1]) glow(c, s * x, y, rx, ry, k, a); };
+    S(ex * 0.5, ey - 34, 34, 44, 0.3); S(ex, ey - 44, 60, 26, 0.2); S(ex * 1.02, ey + 40, 50, 16, 0.14);                                   // sockets, lids, under the eyes
+    S(17 * nw, ny - 34, 11, 40, 0.24); S(17 * nw, ny + 1, 11, 11, 0.3); glow(c, 0, ny + 12, 27 * nw, 11, sha, 0.42);                    // sides and underside of the nose
+    glow(c, 0, ny - 46, 7, 40, lit, 0.32); glow(c, -2, ny - 8, 10 * nw, 9, lit, 0.62);                                                  // its bridge and tip
+    glow(c, 0, my - 20, 6, 10, sha, 0.2); glow(c, 0, my + 27, 32, 9, sha, 0.36); glow(c, 0, my + 47, 28, 17, lit, 0.26);                // above and below the lips, the chin
+    S(ex + 20, ey + 44, 46, 17, 0.3, lit); S(ex + 40, my - 14, 34, 50, 0.1 + 0.2 * mas * hard); S(HD.round(HD.atY(HD.mouthY).w * 0.92, HD.mouthY) * PX, my + 30, 48, 46, 0.22); // cheekbone, hollow, jaw
+    glow(c, 0, -HD.eyeY * PX - 128, 118, 52, lit, 0.24); S(ex * 1.72, ey - 74, 46, 90, 0.16); }                                         // forehead and temples
+  if (!M.blush.style) for (const s of [-1, 1]) glow(c, s * ex * 1.16, ck - 1, 54, 34, warm, (dk ? 0.6 : 0.72) * (D.rosy ?? 0.5));
   // base makeup
   if (M.contour > 0) for (const s of [-1, 1]) { const a = M.contour * 0.5, k = blend(look.skin, '#4a2018', 0.6); glow(c, s * 178, ck + 46, 74, 46, k, a); glow(c, s * 150, my + 24, 80, 34, k, a * 0.7); glow(c, s * 24, ny - 34, 11, 52, k, a * 0.8); glow(c, s * 150, -188, 90, 42, k, a * 0.7); }
   if (M.highlight > 0) { const a = M.highlight * 0.6, k = blend(look.skin, '#ffe9c8', dk ? 0.3 : 0.55); for (const s of [-1, 1]) { c.save(); c.translate(s * (ex + 44), ck - 24); c.rotate(-s * 0.45); glow(c, 0, 0, 46, 14, k, a); c.restore(); } glow(c, 0, ny - 30, 7, 30, k, a * 0.8); glow(c, 0, my - 24, 16, 7, k, a * 0.8); }

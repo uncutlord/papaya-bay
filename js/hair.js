@@ -8,7 +8,8 @@
 //         past the widest point it hangs straight down, about 5 mm for each degree
 // Because the map is wrapped onto the real head, a style fits every head shape and its roots always touch.
 import { lerp, clamp, smooth, mix, shade, rgb, TAU } from './geo.js';
-import { EYES, PX } from './paint.js';
+import { PX } from './paint.js';
+import { lidTop } from './eyes.js';
 
 export const HAIR_BONES = ['hF', 'hFL', 'hFR', 'hL', 'hR', 'hBL', 'hB', 'hBR', 'hT', 't1', 't2', 'u1', 'u2'];
 const PI = Math.PI, DEG = PI / 180, MM = 0.001, DROP = 0.0049;
@@ -31,7 +32,7 @@ export const both = L => L.flatMap(o => [o, flip(o)]);
 
 export class Groomer {
   /** HD: the head. g: the sculpt being built (hair bucket selected). B: index of the head bone and of the first hair bone. */
-  constructor(HD, look, g, B, q = 1) { const h = look.hair; Object.assign(this, { HD, look, g, B, q, h, n: 0, base: rgb(h.color), rc: rgb(h.roots.c), tc: rgb(h.tips.c), hc: rgb(h.high.c), sc: rgb(h.streak.c), V: lerp(0.72, 1.28, h.vol), L: h.len, M: h.messy, skin: rgb(look.skin), rest: () => 0, K: Object.fromEntries(['fringe', 'sweep', 'wide', 'crown', 'side', 'back', 'part', 'curl'].map(k => [k, ((h[k] ?? 0.5) - 0.5) * 2])) }); this.lid = this.down(HD.eyeY + EYES[look.eyes.style][2] * 256 * lerp(0.84, 1.5, look.eyes.size) / PX + 0.007); }
+  constructor(HD, look, g, B, q = 1) { const h = look.hair; Object.assign(this, { HD, look, g, B, q, h, n: 0, base: rgb(h.color), rc: rgb(h.roots.c), tc: rgb(h.tips.c), hc: rgb(h.high.c), sc: rgb(h.streak.c), V: lerp(0.72, 1.28, h.vol), L: h.len, M: h.messy, skin: rgb(look.skin), rest: () => 0, K: Object.fromEntries(['fringe', 'sweep', 'wide', 'crown', 'side', 'back', 'part', 'curl'].map(k => [k, ((h[k] ?? 0.5) - 0.5) * 2])) }); this.lid = this.down(HD.eyeY + (lidTop(look.eyes) - 6) / PX); }
   /** Degrees down the hair map for a height at the front of this face. */
   down(y) { let lo = 40, hi = 168; for (let i = 0; i < 16; i++) { const m = (lo + hi) / 2; this.HD.scalp(0, m * DEG, 0)[1] > y ? (lo = m) : (hi = m); } return (lo + hi) / 2; }
   /** The lowest a fringe may reach at a turn: to the upper lids over the eyes, a little further between and beside them. */

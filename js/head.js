@@ -34,9 +34,11 @@ export const SHAPES = [
 ];
 /** The seven classic shapes come first in the creator. */
 export const SHAPE_ORDER = [1, 0, 3, 4, 2, 6, 13, 9, 15, 5, 8, 10, 11, 12, 14, 7, 16, 17];
+/** The noses in the order the creator shows them. */
+export const NOSE_ORDER = [16, 17, 0, 18, 19, 8, 15, 12, 13, 9, 1, 10, 5, 14, 2, 3, 4, 6, 7, 11, 20, 21];
 /** Noses: `ink` is the pen mark (see Face.nose), L its length and W its width. P (how far it stands out), tip, turn and dip shape the modelled nose. */
 export const NOSES = [
-  ['Button', { L: 0.5, W: 0.8, P: 0.8, tip: 1, turn: 0.25, ink: 'button' }], ['Rounded', { L: 0.75, W: 1, P: 1.0, tip: 1.2, turn: 0, ink: 'round' }], ['Pointed', { L: 0.95, W: 0.74, P: 1.35, tip: 0.65, turn: 0.05, ink: 'point' }], ['Wide', { L: 0.8, W: 1.3, P: 0.92, tip: 1.25, turn: 0, ink: 'wide' }], ['Narrow', { L: 1.0, W: 0.66, P: 1.0, tip: 0.7, turn: 0, ink: 'slim' }], ['Upturned', { L: 0.7, W: 0.92, P: 1.1, tip: 0.95, turn: 0.75, ink: 'up' }], ['Downturned', { L: 1.05, W: 0.95, P: 1.2, tip: 0.9, turn: -0.65, ink: 'hook' }], ['Long', { L: 1.25, W: 0.95, P: 1.1, tip: 0.95, turn: -0.15, ink: 'long' }], ['Short straight', { L: 0.6, W: 0.8, P: 0.8, tip: 0.85, turn: 0.1, ink: 'dash' }], ['Small curve', { L: 0.9, W: 0.7, P: 0.9, tip: 0.8, turn: 0.15, ink: 'curve' }], ['Flat', { L: 0.7, W: 1.2, P: 0.5, tip: 1.05, turn: 0.1, ink: 'flat' }], ['Defined bridge', { L: 1.1, W: 0.9, P: 1.2, tip: 0.85, turn: 0, ink: 'bridge' }], ['Small triangle', { L: 0.7, W: 0.9, P: 1.0, tip: 0.72, turn: 0, ink: 'tri' }], ['Soft dab', { L: 0.62, W: 0.85, P: 0.82, tip: 1.05, turn: 0.3, ink: 'dab' }], ['Bulb', { L: 0.8, W: 1.05, P: 1.25, tip: 1.6, turn: 0, ink: 'bulb' }], ['Two dots', { L: 0.36, W: 0.72, P: 0.55, tip: 0.78, turn: 0.5, ink: 'dots' }],
+  ['Button', { L: 0.5, W: 0.8, P: 0.8, tip: 1, turn: 0.25, ink: 'button' }], ['Rounded', { L: 0.75, W: 1, P: 1.0, tip: 1.2, turn: 0, ink: 'round' }], ['Pointed', { L: 0.95, W: 0.74, P: 1.35, tip: 0.65, turn: 0.05, ink: 'point' }], ['Wide', { L: 0.8, W: 1.3, P: 0.92, tip: 1.25, turn: 0, ink: 'wide' }], ['Narrow', { L: 1.0, W: 0.66, P: 1.0, tip: 0.7, turn: 0, ink: 'slim' }], ['Upturned', { L: 0.7, W: 0.92, P: 1.1, tip: 0.95, turn: 0.75, ink: 'up' }], ['Downturned', { L: 1.05, W: 0.95, P: 1.2, tip: 0.9, turn: -0.65, ink: 'hook' }], ['Long', { L: 1.25, W: 0.95, P: 1.1, tip: 0.95, turn: -0.15, ink: 'long' }], ['Short straight', { L: 0.6, W: 0.8, P: 0.8, tip: 0.85, turn: 0.1, ink: 'dash' }], ['Small curve', { L: 0.9, W: 0.7, P: 0.9, tip: 0.8, turn: 0.15, ink: 'curve' }], ['Flat', { L: 0.7, W: 1.2, P: 0.5, tip: 1.05, turn: 0.1, ink: 'flat' }], ['Defined bridge', { L: 1.1, W: 0.9, P: 1.2, tip: 0.85, turn: 0, ink: 'bridge' }], ['Small triangle', { L: 0.7, W: 0.9, P: 1.0, tip: 0.72, turn: 0, ink: 'tri' }], ['Soft dab', { L: 0.62, W: 0.85, P: 0.82, tip: 1.05, turn: 0.3, ink: 'dab' }], ['Bulb', { L: 0.8, W: 1.05, P: 1.25, tip: 1.6, turn: 0, ink: 'bulb' }], ['Two dots', { L: 0.36, W: 0.72, P: 0.55, tip: 0.78, turn: 0.5, ink: 'dots' }], ['Tiny dot', { L: 0.5, W: 0.7, P: 0.7, tip: 1, turn: 0.2, ink: 'dot' }], ['Dot and shine', { L: 0.5, W: 0.8, P: 0.8, tip: 1, turn: 0.2, ink: 'shine' }], ['Shine', { L: 0.5, W: 0.9, P: 0.9, tip: 1, turn: 0.2, ink: 'lit' }], ['Little tick', { L: 0.6, W: 0.8, P: 0.8, tip: 0.9, turn: 0.1, ink: 'tick' }], ['Big smile line', { L: 0.6, W: 1.2, P: 0.9, tip: 1.2, turn: 0, ink: 'smile' }], ['No nose', { L: 0.5, W: 0.8, P: 0.25, tip: 1, turn: 0, ink: 'none' }],
 ];
 /** How far the chin drops with the mouth wide open (metres). */
 export const JAW = 0.017;
@@ -63,26 +65,26 @@ function sculpt(look) {
   const f = look.face, s = SHAPES[f.shape]?.[1] || {}, g = k => s[k] || 0, M = clamp(f.masc ?? 0.5), m = (M - 0.5) * 2, W = 1 + off(f.width) * 0.1, H = 1 + off(f.height) * 0.09;
   // landmarks
   const skull = 1 + g('skull'), fore = 1 + g('fore') + off(f.fore) * 0.09, temp = 1 + g('temp') + off(f.temple) * 0.05, bone = 1 + g('bone') * 0.8 + off(f.bone) * 0.06, cheek = 0.35 + g('cheek') * 0.8 + off(f.cheeks) * 1.2 - 0.15 * m, jaw = 1 + g('jaw') * 0.5 + off(f.jaw) * 0.09, chinW = 1 + g('chinW') * 0.5 + off(f.chinW) * 0.28, chinL = g('chinL') * 0.8 + off(f.chin) * 0.022 + 0.002 * m, len = g('len') * 0.9 + 0.003 * m, foreH = g('foreH') + off(f.brow) * 0.032 - 0.004 * m, sharp = clamp(-0.25 + g('sharp') * 0.7 + off(f.sharp) * 0.8 + 0.15 * m, -1, 1.4);
-  const yB = 0.05, yC = -0.055 - len * 0.2, yK = -0.272 - len * 0.8 - chinL * 0.8, y0 = 0.08, top = 0.292 + foreH, w0 = 0.2385 * skull, wb = lerp(0.2325, 0.2315, M) * bone, yG = lerp(yC, yK, lerp(0.545, 0.6, M)) + g('jawY') * 0.8;
+  const yB = 0.05, yC = -0.055 - len * 0.2, yK = -0.24 - len * 0.8 - chinL * 0.9, y0 = 0.025, top = 0.318 + foreH, w0 = 0.2425 * skull, wb = 0.2375 * bone, yG = lerp(yC, yK, lerp(0.5, 0.56, M)) + g('jawY') * 0.8;
   // front view: half-width at each height. Down the cheek the line keeps turning in, gently on a soft face, late and firmly on a strong one
-  const JAWS = [[0, 1, 1, 0, 0], [0.12, 0.994, 0.995, 0, 0.3], [0.24, 0.976, 0.982, 0.1, 0.8], [0.38, 0.941, 0.954, 0.45, 1], [0.52, 0.882, 0.904, 0.9, 0.7], [0.66, 0.787, 0.82, 1, 0.3], [0.8, 0.642, 0.686, 0.7, 0], [0.92, 0.468, 0.52, 0.25, 0], [1, 0.33, 0.385, 0, 0], [1.2, 0.15, 0.2, 0, 0]], yJ = g('jawY'), lo = t => lerp(yC, yK, t);
-  const VW = draw([[0.36, 0.19 * skull], [0.2, 0.226 * skull], [0.12, 0.2378 * skull], [y0, w0], [0.045, 0.2378 * lerp(skull, temp, 0.5)], [-0.004, lerp(0.2345 * temp, wb, 0.55)], ...JAWS.map(([t, a, c, kj_, kc]) => [lerp(yC, yK, t) + yJ * kj_ * 0.8, wb * lerp(a, c, M) * (1 + (jaw - 1) * kj_) * (1 + (chinW - 1) * smooth(0.6, 1, t)) + 0.0062 * cheek * kc])]);
+  const JAWS = [[0, 1, 1, 0, 0], [0.12, 0.992, 0.994, 0, 0.3], [0.24, 0.968, 0.976, 0.1, 0.8], [0.38, 0.918, 0.934, 0.45, 1], [0.52, 0.836, 0.862, 0.9, 0.7], [0.66, 0.716, 0.752, 1, 0.3], [0.8, 0.55, 0.594, 0.7, 0], [0.92, 0.372, 0.416, 0.25, 0], [1, 0.24, 0.28, 0, 0], [1.2, 0.08, 0.1, 0, 0]], yJ = g('jawY'), lo = t => lerp(yC, yK, t);
+  const VW = draw([[0.36, 0.19 * skull], [0.2, 0.222 * skull], [0.1, 0.2395 * skull], [y0, w0], [-0.018, lerp(0.242 * temp, wb, 0.45)], ...JAWS.map(([t, a, c, kj_, kc]) => [lerp(yC, yK, t) + yJ * kj_ * 0.8, wb * lerp(a, c, M) * (1 + (jaw - 1) * kj_) * (1 + (chinW - 1) * smooth(0.6, 1, t)) + 0.0062 * cheek * kc])]);
   // side view, front line: forehead, brow, bridge of the nose, lips, chin (the nose itself is modelled on top)
-  const zc = -0.036, zf = 0.2075 - 0.002 * m, VF = draw([[0.36, zf - 0.004], [0.2, zf - 0.001], [0.12, zf], [y0, zf], [0.04, zf], [0.0, zf - 0.0005], [yC, zf - 0.001], [lo(0.21), zf], [lo(0.39), zf + 0.0008], [lo(0.535), zf - 0.0002], [lo(0.68), zf - 0.003], [lo(0.815), zf - 0.0045 + 0.002 * m], [lo(0.93), zf - 0.0075 + 0.003 * m], [lo(1.12), zf - 0.018]]);
+  const zc = -0.036, zf = 0.2075 - 0.002 * m, VF = draw([[0.36, zf - 0.004], [0.2, zf - 0.001], [0.12, zf - 0.0005], [y0, zf], [0.03, zf], [-0.01, zf - 0.0004], [yC, zf - 0.0008], [lo(0.21), zf - 0.0012], [lo(0.39), zf - 0.0025], [lo(0.535), zf - 0.006], [lo(0.68), zf - 0.0125], [lo(0.815), zf - 0.0225 + 0.003 * m], [lo(0.93), zf - 0.035 + 0.005 * m], [lo(1.12), zf - 0.065]]);
   // side view, back line: the back of the skull, then in to the nape
-  const VB = draw([[0.36, -0.28], [0.2, -0.283], [0.12, -0.2835], [y0, -0.2835], [0.035, -0.2805], [-0.03, -0.265], [-0.09, -0.236], [-0.15, -0.196], [-0.24, -0.14], [-0.4, -0.11]]);
+  const VB = draw([[0.36, -0.28], [0.2, -0.283], [0.12, -0.2835], [y0, -0.2835], [-0.02, -0.274], [-0.06, -0.254], [-0.1, -0.226], [-0.15, -0.186], [-0.24, -0.136], [-0.4, -0.11]]);
   // view from above: where the head is widest, and how square its front is
-  const VM = draw([[0.36, zc], [0.13, zc], [y0, zc], [0.02, -0.025], [yC, -0.002], [lo(0.27), -0.006], [lo(0.55), -0.022], [lo(0.8), -0.02], [-0.4, -0.02]]), VN = draw([[0.36, 2.24], [0.13, 2.24], [y0, 2.24], [0.03, 2.3], [yC, 2.38], [lo(0.25), 2.38 + 0.05 * cheek], [lo(0.47), 2.42 + 0.05 * cheek], [lo(0.68), 2.38 + 0.04 * M], [lo(0.88), 2.26 + 0.22 * M], [lo(1), 2.32 + 0.3 * M], [lo(1.4), 2.4]]);
+  const VM = draw([[0.36, zc], [0.13, zc], [y0, zc], [-0.02, -0.029], [yC, -0.017], [lo(0.27), -0.012], [lo(0.55), -0.022], [lo(0.8), -0.02], [-0.4, -0.02]]), VN = draw([[0.36, 2.24], [0.13, 2.24], [y0, 2.24], [-0.02, 2.27], [yC, 2.33], [lo(0.25), 2.36 + 0.05 * cheek], [lo(0.47), 2.42 + 0.05 * cheek], [lo(0.68), 2.38 + 0.04 * M], [lo(0.88), 2.26 + 0.22 * M], [lo(1), 2.32 + 0.3 * M], [lo(1.4), 2.4]]);
   // features sit on their own landmarks
-  const eyeX = lerp(0.094, 0.14, look.eyes.gap), eyeY = lerp(-0.082, -0.008, look.eyes.y), noseY = lerp(-0.138, -0.092, look.nose.y) - len * 0.4, mouthY = lerp(-0.212, -0.166, look.mouth.y) - len * 0.6 - chinL * 0.3;
-  const N = look.nose, S = NOSES[N.style]?.[1] || NOSES[0][1], P = 0.0165 * S.P * lerp(0.35, 1.7, N.proj), nw = lerp(0.74, 1.16, N.width) * (0.9 + 0.1 * S.tip), yT = noseY + 0.003 + S.turn * 0.006, yR = yT + 0.06, hd = top - y0;
-  const kj = lerp(0.13, 0.06, clamp((sharp + 1) / 2.4)), yk = 1 / H, xk = 1 / W, slope = (yG - yK) / 0.19;
+  const eyeX = lerp(0.094, 0.14, look.eyes.gap), eyeY = lerp(-0.082, -0.008, look.eyes.y), noseY = lerp(-0.123, -0.083, look.nose.y) - len * 0.4, mouthY = lerp(-0.167, -0.127, look.mouth.y) - len * 0.6 - chinL * 0.3;
+  const N = look.nose, S = NOSES[N.style]?.[1] || NOSES[0][1], P = 0.0085 * S.P * lerp(0.1, 2.4, N.proj), nw = lerp(0.74, 1.16, N.width) * (0.9 + 0.1 * S.tip), yT = noseY + 0.003 + S.turn * 0.006, yR = yT + 0.06, hd = top - y0;
+  const kj = lerp(0.105, 0.05, clamp((sharp + 1) / 2.4)), yk = 1 / H, xk = 1 / W, slope = (yG - yK) / 0.19;
   // side view, lower line: along the jaw to its corner, up behind it towards the ear, then under the skull to the nape
-  const VJ = draw([[-0.4, -0.06], [-0.3, -0.075], [-0.2, -0.1], [-0.13, yG + 0.084], [-0.092, yG + 0.068], [-0.06, yG + 0.034], [-0.026, yG - 0.004], [0.03, lerp(yG, yK, 0.3)], [0.085, lerp(yG, yK, 0.62)], [0.13, lerp(yG, yK, 0.87)], [0.162, yK - 0.002], [0.2, yK - 0.006], [0.3, yK - 0.006]]);
+  const VJ = draw([[-0.4, 0.05], [-0.3, -0.01], [-0.2, -0.072], [-0.13, -0.1], [-0.092, -0.112], [-0.055, lerp(yG, -0.112, 0.45)], [-0.02, yG - 0.004], [0.03, lerp(yG, yK, 0.34)], [0.085, lerp(yG, yK, 0.72)], [0.125, lerp(yG, yK, 0.93)], [0.155, yK], [0.2, yK + 0.004], [0.3, yK + 0.02]]);
   /** Everything but the small forms on the face. */
   const base = (x, y, z) => {
     x = Math.abs(x) * xk; y *= yk; let d;
-    if (y > y0) { const w = w0 * (1 + (lerp(skull, fore, 0.85) / skull - 1) * smooth(-0.02, 0.1, z) * smooth(y0, y0 + 0.08, y)), Z = z - zc, dz = Z > 0 ? zf - zc : 0.2835 + zc, n2 = Z > 0 ? 2.24 : 2.12, fr = Z * Z / (x * x + Z * Z + 1e-9), p = lerp(2.06, Z > 0 ? 2.32 : 2.14, fr), q = ((x / w) ** n2 + (Math.abs(Z) / dz) ** n2) ** (p / n2) + ((y - y0) / hd) ** p, k = q ** (1 / p), r = Math.sqrt(x * x + Z * Z + (y - y0) * (y - y0)); d = k > 1e-6 ? r * (1 - 1 / k) : -hd; }
+    if (y > y0) { const w = w0 * (1 + (lerp(skull, fore, 0.85) / skull - 1) * smooth(-0.02, 0.1, z) * smooth(y0, y0 + 0.08, y)), Z = z - zc, dz = Z > 0 ? zf - zc : 0.2835 + zc, n2 = Z > 0 ? 2.24 : 2.12, fr = Z * Z / (x * x + Z * Z + 1e-9), p = lerp(2.16, Z > 0 ? 2.2 : 2.12, fr), q = ((x / w) ** n2 + (Math.abs(Z) / dz) ** n2) ** (p / n2) + ((y - y0) / hd) ** p, k = q ** (1 / p), r = Math.sqrt(x * x + Z * Z + (y - y0) * (y - y0)); d = k > 1e-6 ? r * (1 - 1 / k) : -hd; }
     else { const w = Math.max(0.012, read(VW, y)), zm = read(VM, y), Z = z - zm, n = Z > 0 ? read(VN, y) : 2.12, dz = Math.max(0.03, Z > 0 ? read(VF, y) - zm : zm - read(VB, y)), k = ((x / w) ** n + (Math.abs(Z) / dz) ** n) ** (1 / n), r = Math.sqrt(x * x + Z * Z), e = 0.01, gw = (read(VW, y + e) - read(VW, y - e)) / (2 * e); d = (k > 1e-6 ? r * (1 - 1 / k) : -w) / Math.sqrt(1 + gw * gw * 0.8); }
     // under the jaw: one plane from the chin back to the jaw corners, hollowed a little towards the throat
     const J = read(VJ, z); return cut(d, (J - kj * 0.25 - y) * 0.88, kj + 0.04 * smooth(-0.03, -0.12, z));
@@ -101,11 +103,11 @@ function sculpt(look) {
     }
     return d * on;
   };
-  const bd = look.body || {}, hs = headSize(f.size), n0 = (0.051 + 0.005 * (bd.build ?? 0.4)) / hs, NK = { y0: -0.5, y1: -0.13, rx0: n0, rx1: n0 * 1.12 + 0.004, rz0: 0.05 / hs, rz1: 0.072, z0: 0.006 / hs, z1: -0.03 };
+  const bd = look.body || {}, hs = headSize(f.size), n0 = (0.046 + 0.005 * (bd.build ?? 0.4)) / hs, NK = { y0: -0.5, y1: -0.13, rx0: n0, rx1: n0 * 1.12 + 0.004, rz0: 0.0455 / hs, rz1: 0.072, z0: 0.006 / hs, z1: -0.03 };
   /** The neck: a column that leans forward, thickening where its muscles run up behind the ears. */
   const neckAt = y => { const t = clamp((y - NK.y0) / (NK.y1 - NK.y0)), e = t * t * (1.6 - 0.6 * t); return [lerp(NK.rx0, NK.rx1, e), lerp(NK.rz0, NK.rz1, e), lerp(NK.z0, NK.z1, smooth(0.15, 1, t))]; };
   const neck = (x, y, z) => { const [rx, rz, c] = neckAt(y), a = x / rx, b = (z - c) / rz, k = Math.sqrt(a * a + b * b); return k > 1e-6 ? Math.sqrt(x * x + (z - c) * (z - c)) * (1 - 1 / k) : -rx; };
-  return { base, relief, neck, neckAt, W, H, eyeX: eyeX * W, eyeY: eyeY * H, noseY: noseY * H, mouthY: mouthY * H, chinY: (yK + 0.046) * H, jawY: yG * H, tipY: yT * H, S, nose: { pr: P, wd: 0.0195 * nw * W, S }, sharp, masc: M };
+  return { base, relief, neck, neckAt, W, H, eyeX: eyeX * W, eyeY: eyeY * H, noseY: noseY * H, mouthY: mouthY * H, chinY: (yK + 0.036) * H, jawY: yG * H, tipY: yT * H, S, nose: { pr: P, wd: 0.0195 * nw * W, S }, sharp, masc: M };
 }
 
 /* ---------- topology: columns gather at the middle of the face, rows gather between brow and chin ---------- */
@@ -125,7 +127,7 @@ export function makeHead(look, q = 1) {
   const radius = (dx, dy, dz) => { const l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1, t = Math.acos(clamp(dy / l, -1, 1)), a = Math.atan2(dx, dz), i = find(az, a), j = find(th, t), u = (a - az[i]) / (az[i + 1] - az[i]), v = (t - th[j]) / (th[j + 1] - th[j]), p = j * w1 + i; return lerp(lerp(R[p], R[p + 1], u), lerp(R[p + w1], R[p + w1 + 1], u), v); };
   /** How far outside the skin a point is (negative: inside). */
   const sdf = (x, y, z) => { const r = Math.sqrt(x * x + y * y + z * z); return (r - radius(x, y, z)) * 0.94; };
-  const HD = { look, hs, q, G, R, sdf, reach, ...K, W: 0, top, bot, radius, ed: K.sharp, earY: lerp(-0.034, K.eyeY - 0.004, 0.35), earZ: -0.036, jawHinge: [0, K.eyeY - 0.055, -0.02] };
+  const HD = { look, hs, q, G, R, sdf, reach, ...K, W: 0, top, bot, radius, ed: K.sharp, earY: lerp(-0.095, K.eyeY - 0.052, 0.5), earZ: -0.022, jawHinge: [0, K.eyeY - 0.055, -0.02] };
   /** Skin and neck melted into one: what the under-jaw, the nape and the top of the neck are shaped by. */
   HD.join = (x, y, z) => melt(sdf(x, y, z), K.neck(x, y, z), 0.045);
   HD.scalp = (a, t, off = 0) => { const dx = Math.sin(t) * Math.sin(a), dy = Math.cos(t), dz = Math.sin(t) * Math.cos(a), r = radius(dx, dy, dz) + off; return [dx * r, dy * r, dz * r]; };
@@ -230,23 +232,22 @@ export function neckSkin(HD, seg, rows, y0 = -0.46) {
   return Array.from({ length: rows + 1 }, (_, j) => cols.map(({ at, L }) => { const f = (j / rows) ** 0.8 * (L.length - 1), k = Math.min(L.length - 2, f | 0), t = f - k, p = at(lerp(L[k][0], L[k + 1][0], t), lerp(L[k][1], L[k + 1][1], t)), n = G(p), sink = j === rows ? 0.0022 : j === rows - 1 ? 0.0004 : 0; return [p.map((v, q) => v - n[q] * sink), n]; }));
 }
 
-// outline of the ear seen from the side, as distance from the opening at each angle: 0 is up, a quarter turn is towards the back
-const RIM = [[0, 0.0575], [0.35, 0.0605], [0.8, 0.059], [1.25, 0.0525], [1.75, 0.046], [2.25, 0.0455], [2.7, 0.052], [3.05, 0.0585], [3.4, 0.054], [3.8, 0.037], [4.3, 0.0235], [4.9, 0.02], [5.4, 0.0285], [5.85, 0.047], [TAU, 0.0575]], rim = a => { let i = 1; while (i < RIM.length - 1 && a > RIM[i][0]) i++; const p = RIM[i - 1], q = RIM[i]; return lerp(p[1], q[1], smooth(p[0], q[0], a)); }, CP = Math.cos(0.2), SP = Math.sin(0.2);
-/** A spot on the wearer's left ear: angle a, r from the opening (0) to the rim (1), h how far it stands off. sink: 1 is down on the skin behind it.
+// outline of the ear seen from the side, as distance from its middle at each angle: 0 is up, a quarter turn is towards the back
+const RIM = [[0, 0.034], [0.55, 0.0355], [1.15, 0.0315], [1.8, 0.0265], [2.45, 0.0268], [2.95, 0.0295], [3.35, 0.0285], [3.95, 0.0205], [4.7, 0.0145], [5.35, 0.0175], [5.9, 0.0275], [TAU, 0.034]], rim = a => { let i = 1; while (i < RIM.length - 1 && a > RIM[i][0]) i++; const p = RIM[i - 1], q = RIM[i]; return lerp(p[1], q[1], smooth(p[0], q[0], a)); };
+/** A spot on the wearer's left ear: angle a, r from the middle (0) to the edge (1), h how far it stands off. sink: 1 is down on the skin behind it.
  *  look.face.earOut turns the ear away from the head, hinged at its front edge. */
-export function earSpot(HD, a, r, h = 0, sink = 0) { const E = lerp(0.78, 1.3, HD.look.ears ?? 0.5), r0 = rim(a), y1 = Math.cos(a) * r0 * r, z1 = -Math.sin(a) * r0 * r, y = (y1 * CP - z1 * SP) * E + HD.earY, z = (z1 * CP + y1 * SP) * E * 0.86 + HD.earZ - 0.012 * E, l = Math.hypot(0.24, y, z), lie = HD.radius(0.24, y, z) * 0.24 / l; const x = lie + 0.011 + lerp(0.06, 1.26, HD.look.face.earOut ?? 0.2) * Math.max(0, HD.earZ + 0.004 - z) + 0.05 * Math.max(0, y - HD.earY) + h * E; return [lerp(x, lie - 0.003, sink), y, z]; }
-/** An ear: a rolled rim that starts above the opening and runs round to a soft lobe, an inner fold, a bowl and a small flap in front. */
+export function earSpot(HD, a, r, h = 0, sink = 0) { const E = lerp(0.76, 1.34, HD.look.ears ?? 0.5), r0 = rim(a) * r * E, y1 = Math.cos(a) * r0, z1 = -Math.sin(a) * r0, y = y1 - z1 * 0.16 + HD.earY, z = z1 * 0.96 + y1 * 0.16 + HD.earZ, l = Math.hypot(0.24, y, z), lie = HD.radius(0.24, y, z) * 0.24 / l; return [lerp(lie + 0.002 + lerp(0.16, 1.25, HD.look.face.earOut ?? 0.2) * Math.max(0, HD.earZ + 0.0145 * E - z) + h * E, lie - 0.004, sink), y, z]; }
+/** An ear: a small soft shell with one scoop in it, the way ears are drawn on a simple face. */
 function earMesh(HD, g, put) {
-  const hi = HD.q > 0.45, M = hi ? 36 : 18, K = hi ? 12 : 6;
+  const hi = HD.q > 0.45, M = hi ? 26 : 14, R = hi ? [0, 0.3, 0.48, 0.56, 0.66, 0.8, 0.92, 1, 1.0, 0.94] : [0, 0.46, 0.62, 0.84, 1, 0.96], K = R.length - 1;
   for (const s of [-1, 1]) {
     const b0 = g.b.pos.length / 3, P = [], T = [];
     for (let j = 0; j <= K; j++) for (let i = 0; i <= M; i++) {
-      const a = i / M * TAU, t = j / K, r = t < 0.86 ? t / 0.86 : 1 - (t - 0.86) * 1.5, back = smooth(3.7, 2.9, a) * smooth(-0.9, 0.1, a > 5.2 ? a - TAU : a) + (a > 5.2 ? smooth(4.9, 5.6, a) : 0), lobe = Math.exp(-(((a - 3.05) / 0.42) ** 2));
-      const roll = Math.exp(-(((r - 0.9) / 0.13) ** 2)) * back * (1 - 0.75 * lobe), fold = Math.exp(-(((r - 0.56) / 0.12) ** 2)) * smooth(0.25, 0.9, a) * smooth(3.5, 2.6, a), bowl = -smooth(0.5, 0.12, r), flap = Math.exp(-(((a - 4.75) / 0.42) ** 2) - (((r - 0.7) / 0.35) ** 2)), groove = -Math.exp(-(((r - 0.74) / 0.1) ** 2)) * back * (1 - lobe);
-      const h = 0.0075 * roll + 0.0055 * fold + 0.009 * bowl + 0.0055 * flap + 0.004 * groove + 0.003 * lobe * r; const p = earSpot(HD, a, r, h, t > 0.86 ? (t - 0.86) / 0.14 : 0); P.push([s * p[0], p[1], p[2]]); T.push(clamp(1 - 0.5 * smooth(0.0, -0.0075, 0.009 * bowl) - 0.34 * smooth(0.25, 0.9, -groove) - (t > 0.9 ? 0.14 : 0) + 0.05 * roll, 0.42, 1.05));
+      const a = i / M * TAU, r = R[j], under = j === K ? 1 : j === K - 1 ? 0.45 : 0, front = smooth(3.7, 4.4, a) * smooth(5.9, 5.2, a), scoop = smooth(0.62, 0.46, r), h = 0.0095 * Math.sqrt(Math.max(0, 1 - ((r - 0.74) / 0.3) ** 2)) * (1 - 0.6 * front) * (1 - scoop) + 0.0035 * scoop, p = earSpot(HD, a, r, under ? 0.002 : h, under); P.push([s * p[0], p[1], p[2]]); T.push(r < 0.5 ? 0.76 : j >= K - 2 ? 0.8 : 1);
     }
     const N = P.map(() => [0, 0, 0]), I = []; for (let j = 0; j < K; j++) for (let i = 0; i < M; i++) { const a = j * (M + 1) + i, b = a + 1, c = a + M + 1, d = c + 1; s > 0 ? I.push(a, b, c, b, d, c) : I.push(a, c, b, b, c, d); }
     for (let t = 0; t < I.length; t += 3) { const [a, b, c] = [P[I[t]], P[I[t + 1]], P[I[t + 2]]], u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; for (const k of [I[t], I[t + 1], I[t + 2]]) for (let q = 0; q < 3; q++) N[k][q] += n[q]; } for (let j = 0; j <= K; j++) { const a = N[j * (M + 1)], b = N[j * (M + 1) + M]; for (let q = 0; q < 3; q++) a[q] = b[q] = a[q] + b[q]; } { const t = [0, 0, 0]; for (let i = 0; i <= M; i++) for (let q = 0; q < 3; q++) t[q] += N[i][q]; for (let i = 0; i <= M; i++) N[i] = t; }
-    P.forEach((p, k) => { const l = Math.hypot(...N[k]) || 1, n = N[k].map(v => v / l), t = T[k]; g.vert(put(p), n, [t, t * lerp(0.86, 1, t), t * lerp(0.82, 1, t)], 0.015, 0.012); }); for (const k of I) g.b.idx.push(b0 + k);
+    P.forEach((p, k) => { const l = Math.hypot(...N[k]) || 1, n = N[k].map(v => v / l), t = T[k]; g.vert(put(p), n, [t, t * lerp(0.86, 1, t), t * lerp(0.86, 1, t)], 0.015, 0.012); }); for (const k of I) g.b.idx.push(b0 + k);
   }
 }
+

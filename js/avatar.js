@@ -41,7 +41,7 @@ export class Avatar {
     this.cur = Array.from({ length: J }, () => [0, 0, 0, 1]); this.hip = [0, 0, 0]; this.feet = [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]]; this.pw = 1; this.st = [1, 1]; this.ease = 0;
     this.gaze = [0, 0]; this.gazeT = [0, 0]; this.nextGaze = 1; this.ly = 0; this.lp = 0; this.look3 = null; this.open = 0; this.rise = 0; this.sq = 0; this.sqv = 0; this.lift = 0; this.faceGap = o.faceGap ?? 0; this.since = 9; this.dirty = true; this.visible = true; this.bob = {};
     this.X = new Expression(); this.R = this.X.out; this.mug = new Face(); this.size = o.face || 512; [this.fc, this.faceTex] = canvasTex(this.size, 1); [this.cc, this.clothTex] = canvasTex(this.cloth = o.cloth || CLOTH, 1);
-    this.headMat = toon({ map: this.faceTex }, { warm: 0.2, clear: 0.2, tones: 'skin' }); this.bodyMat = toon({ map: this.clothTex }); this.sig = {}; this.parts = {}; this.set(look, slot);
+    this.headMat = toon({ map: this.faceTex }, { warm: 0, clear: 0.2, tones: 'skin', plum: 0.7 }); this.bodyMat = toon({ map: this.clothTex }); this.sig = {}; this.parts = {}; this.set(look, slot);
   }
   /** Apply a look. Only the parts that changed are rebuilt, so sliders stay quick. */
   set(look, slot = this.slot) {
@@ -153,6 +153,8 @@ export class Avatar {
     if (!snap && (!this.visible || this.since < this.faceGap)) return; this.since = 0;
     const M = this.M, w = skinWeights(X); let ch = 0; for (let i = 0; i < 7; i++) ch = Math.max(ch, Math.abs(w[i] - M.w[i]));
     if (ch > 0.006) { const pa = this.mHead.geometry.attributes.position, na = this.mHead.geometry.attributes.normal, P = pa.array, N = na.array; for (let i = 0; i < 7; i++) if (M.w[i]) for (const v of M.morphs[i].id) for (let q = v * 3, e = q + 3; q < e; q++) { P[q] = M.P0[q]; N[q] = M.N0[q]; } for (let i = 0; i < 7; i++) { const k = (M.w[i] = Math.abs(w[i]) < 0.004 ? 0 : w[i]); if (!k) continue; const { id, dp, dn } = M.morphs[i]; for (let j = 0, r = 0; j < id.length; j++) { let v = id[j] * 3; for (let q = 0; q < 3; q++, v++, r++) { P[v] += dp[r] * k; N[v] += dn[r] * k; } } } pa.needsUpdate = na.needsUpdate = true; }
+    // brows show faintly through a fringe, but never through a hand held up to the face
+    { const h = this.hw, gp = this.group.position, S = u * this.F.scale, v = h && qrot(h.q, [0, (this.HD.eyeY + 0.06) * S, 0.24 * S]), near = i => { const e = this.bones[i].matrixWorld.elements; return Math.hypot(e[12] - gp.x - h.p[0] - v[0], e[13] - gp.y - h.p[1] - v[1], e[14] - gp.z - h.p[2] - v[2]) < 0.22; }; this.mug.hands = !!h && (near(B.handL) || near(B.handR)); }
     this.mug.update(X, this.t, this.faceGap < 0.06);
   }
 }

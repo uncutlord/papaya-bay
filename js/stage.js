@@ -16,7 +16,7 @@ import * as T from './text.js';
 export const STOP = Symbol('stop');
 /** Where two people stand and which way the camera looks from: [x, z, angle]. 0 looks in from the sea, pi looks out to it. */
 export const MARK = { pool: [-2.8, -1.9, Math.PI - 0.2], sunbeds: [1.0, 5.3, Math.PI], fire: [10.6, 5.75, 0.8], shell: [-12.6, 3.6, 0.5], gym: [-12.6, 5.1, 2.1], tub: [-8.4, -0.7, 1.1], bar: [9.0, -1.6, -1.9], bedroom: [-9.6, -7.0, 0], dressing: [-2.7, -7.2, -0.15], lounge: [3.0, -7.0, 0], kitchen: [9.6, -6.3, -0.35], beach: [2.4, 12.2, Math.PI], dock: [-10, 17.1, 1.75],
-  hideaway: [-31.2, -6.9, 0], blue: [-25.3, -7.0, 0], bath: [-19.9, -7.0, 0.1], balcony: [-23.7, -15.5, Math.PI - 0.15], garden: [-27.2, 3.4, -0.35], dining: [20.1, -6.7, 0], games: [26.2, -7.0, 0], snug: [31.6, -7.0, 0], roof: [24.0, -15.9, Math.PI + 0.2], grill: [22.4, 7.0, 0.05],
+  hideaway: [-31.2, -6.9, 0], blue: [-25.3, -7.0, 0], bath: [-19.9, -7.0, 0.1], balcony: [-23.9, -16.3, 0.22], garden: [-27.2, 3.4, -0.35], dining: [20.1, -6.7, 0], games: [26.2, -7.0, 0], snug: [31.6, -7.0, 0], roof: [24.0, -15.9, Math.PI + 0.2], grill: [22.4, 7.0, 0.05],
   bonfire: [-25.5, 13.9, 0.1], sandcastle: [-22.6, 14.0, -0.5], hammocks: [-33.0, 13.3, 0.25], frame: [-48.6, 8.72, 0], paddle: [-45.8, 13.4, Math.PI + 0.3], volley: [22.4, 14.2, 0.15], cart: [30.3, 10.7, -0.3], shack: [40.2, 12.0, 0], eastsun: [47.5, 13.9, 0.1],
   bouncy: [32.4, 22.5, 1.0], slide: [36.0, 22.4, -1.0], rafts: [34, 31.2, 0.2], marina: [-35.4, 37.0, 0.25], skis: [-38.6, 29.4, -1.2], cruiser: [-35.9, 22.85, -1.5] };
 /** Groups need more floor than couples do. */

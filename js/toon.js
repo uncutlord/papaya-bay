@@ -10,7 +10,7 @@ let ramp;
 export const tex = (n, fn, repeat) => { const c = document.createElement('canvas'); c.width = c.height = n; fn(c.getContext('2d'), n); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; };
 const S01 = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, RAMPS = {
   cloth: x => 0.04 * S01(0.2, 0.5, x) + 0.92 * S01(0.5, 0.548, x) + 0.04 * S01(0.6, 1, x),        // shade, one crisp step, then flat light
-  skin: x => 0.1 * S01(0.15, 0.45, x) + 0.76 * S01(0.41, 0.6, x) + 0.14 * S01(0.6, 0.95, x),        // the same two tones with a soft turn between them
+  skin: x => 0.05 * S01(0.15, 0.42, x) + 0.92 * S01(0.44, 0.505, x) + 0.03 * S01(0.6, 0.95, x),        // the same two flat tones, met by a short soft edge
   hair: x => 0.1 * S01(0.1, 0.4, x) + 0.8 * S01(0.44, 0.52, x) + 0.1 * S01(0.6, 0.9, x), // flat light, flat shade, one clean step between them
 };
 /** Light ramps. Cast shadows land on exactly the same shade as turned-away sides. */
@@ -18,15 +18,17 @@ export const toonRamp = (kind = 'cloth') => { ramp ??= {}; if (ramp[kind]) retur
 
 /** gloss: a small painted highlight, only for things that really shine. warm: the blush where light meets shade on skin. rim: strength of the edge light.
  *  toe: 1 undoes the film curve's habit of crushing dark colours to nothing, so soft black hair stays the black that was picked.
+ *  plum: how far skin turned from the light goes towards a dusky plum, the drawn shade under a jaw.
  *  clear: ignore shadows cast from nearer than this many metres, so a fringe does not stripe the face but a parasol still shades it. */
-export function toon(o = {}, { gloss = 0, sharp = 24, rim = 1, warm = 0, clear = 0, tones = 'cloth', toe = 1 } = {}) {
-  const m = new THREE.MeshToonMaterial({ gradientMap: toonRamp(tones), vertexColors: true, ...o }), own = { uGloss: { value: gloss }, uSharp: { value: sharp }, uRimM: { value: rim }, uWarm: { value: warm }, uClear: { value: clear }, uToe: { value: toe } }; m.userData.u = own;
+export function toon(o = {}, { gloss = 0, sharp = 24, rim = 1, warm = 0, clear = 0, tones = 'cloth', toe = 1, plum = 0 } = {}) {
+  const m = new THREE.MeshToonMaterial({ gradientMap: toonRamp(tones), vertexColors: true, ...o }), own = { uGloss: { value: gloss }, uSharp: { value: sharp }, uRimM: { value: rim }, uWarm: { value: warm }, uClear: { value: clear }, uToe: { value: toe }, uPlum: { value: plum } }; m.userData.u = own;
   m.onBeforeCompile = s => {
     if (PLAIN.on) return; Object.assign(s.uniforms, TOON, own);
     if (clear) s.vertexShader = 'uniform vec3 uKey; uniform float uClear;\n' + s.vertexShader.replace('#include <shadowmap_vertex>', '#ifdef USE_SHADOWMAP\nworldPosition.xyz += uKey * uClear;\n#endif\n#include <shadowmap_vertex>');
-    s.fragmentShader = 'uniform vec3 uRim, uKeyC, uKey, uFill;\nuniform float uRimK, uGloss, uSharp, uRimM, uWarm, uToe;\n' + s.fragmentShader.replace('#include <tonemapping_fragment>', '{ float pbM = max( 0.0, min( gl_FragColor.r, min( gl_FragColor.g, gl_FragColor.b ) ) ); gl_FragColor.rgb += uToe * ( ( pbM < 0.04 ? 0.4 * sqrt( pbM ) : pbM + 0.04 ) - pbM ); }\n#include <tonemapping_fragment>').replace('#include <opaque_fragment>', `vec3 pbV = normalize( vViewPosition ), pbL = normalize( ( viewMatrix * vec4( uKey, 0.0 ) ).xyz ); float pbN = dot( normal, pbL ), pbF = clamp( dot( normal, pbV ), 0.0, 1.0 );
+    s.fragmentShader = 'uniform vec3 uRim, uKeyC, uKey, uFill;\nuniform float uRimK, uGloss, uSharp, uRimM, uWarm, uToe, uPlum;\n' + s.fragmentShader.replace('#include <tonemapping_fragment>', '{ float pbM = max( 0.0, min( gl_FragColor.r, min( gl_FragColor.g, gl_FragColor.b ) ) ); gl_FragColor.rgb += uToe * ( ( pbM < 0.04 ? 0.4 * sqrt( pbM ) : pbM + 0.04 ) - pbM ); }\n#include <tonemapping_fragment>').replace('#include <opaque_fragment>', `vec3 pbV = normalize( vViewPosition ), pbL = normalize( ( viewMatrix * vec4( uKey, 0.0 ) ).xyz ); float pbN = dot( normal, pbL ), pbF = clamp( dot( normal, pbV ), 0.0, 1.0 );
 outgoingLight += uFill * diffuseColor.rgb * ( 0.45 + 0.55 * pbF );
 outgoingLight += uRim * uRimK * uRimM * smoothstep( 0.66, 0.9, 1.0 - pbF ) * smoothstep( -0.25, 0.4, normal.y + 0.3 * pbN ) * ( 0.2 + diffuseColor.rgb * 0.8 );
+if ( uPlum > 0.0 ) outgoingLight *= mix( vec3( 1.0 ), vec3( 0.66, 0.6, 0.68 ), uPlum * ( 1.0 - smoothstep( -0.13, 0.0, pbN ) ) );
 if ( uWarm > 0.0 ) outgoingLight += diffuseColor.rgb * vec3( 0.12, 0.0, -0.02 ) * uWarm * ( 1.0 - smoothstep( 0.0, 0.09, abs( pbN - 0.05 ) ) );
 if ( uGloss > 0.0 ) outgoingLight += uKeyC * uGloss * smoothstep( 0.34, 0.6, pow( max( dot( normal, normalize( pbL + pbV ) ), 0.0 ), uSharp ) ) * ( 0.12 + diffuseColor.rgb * 0.6 );
 #include <opaque_fragment>`);

@@ -2,7 +2,8 @@
 import { SHAPES, NOSES } from './head.js';
 import { BEARDS, GLASSES, HEADWEAR, EARS, NOSE_JEWELS, BROW_JEWELS, LIP_JEWELS, NECKS } from './figure.js';
 import { TOPS, BOTTOMS, SHOES, MIDS, OUTERS, WRAPS, SOCKS, BELTS, BAGS, ONE_PIECE, upgrade } from './clothes.js';
-import { EYES, BROWS, MOUTHS, LASHES, LINERS, SHADOWS, BLUSHES, LIPSTICKS, SCARS, TATTOOS, GEMS, PAINTS, BEAUTY } from './paint.js';
+import { EYES, GLINTS } from './eyes.js';
+import { BROWS, MOUTHS, LASHES, LINERS, SHADOWS, BLUSHES, LIPSTICKS, SCARS, TATTOOS, GEMS, PAINTS, BEAUTY } from './paint.js';
 import { IDLE_NAMES, WALK_NAMES } from './poses.js';
 import { styleId } from './hairstyles.js';
 import { PIECES, partId } from './hairmix.js';
@@ -17,7 +18,7 @@ export const METAL = ['#f5c542', '#d9dde4', '#f0a58f', '#23242c', '#ffffff'];
 const L = (...n) => n, N = t => t.map(r => (Array.isArray(r) ? r[0] : r));
 /** Option names per part. Styles come from the tables that draw them, so adding a row there adds a choice here. */
 export const OPT = {
-  shape: N(SHAPES), eyes: N(EYES), brows: N(BROWS), nose: N(NOSES), mouth: N(MOUTHS), lash: N(LASHES), liner: N(LINERS), shadow: N(SHADOWS), blush: BLUSHES, lip: LIPSTICKS, scar: SCARS, tattoo: TATTOOS, gems: GEMS, paint: PAINTS, beauty: BEAUTY,
+  shape: N(SHAPES), eyes: N(EYES), brows: N(BROWS), nose: N(NOSES), mouth: N(MOUTHS), glint: GLINTS, lash: N(LASHES), liner: N(LINERS), shadow: N(SHADOWS), blush: BLUSHES, lip: LIPSTICKS, scar: SCARS, tattoo: TATTOOS, gems: GEMS, paint: PAINTS, beauty: BEAUTY,
   top: TOPS, bottom: BOTTOMS, shoes: SHOES, mid: MIDS, out: OUTERS, wrap: WRAPS, socks: SOCKS, belt: BELTS, bag: BAGS, tuck: ['Worn out', 'Tucked in'], piece: PIECES.map(p => p[0]), beard: BEARDS, glasses: GLASSES, headwear: HEADWEAR, ears: EARS, noseJewel: NOSE_JEWELS, browJewel: BROW_JEWELS, lipJewel: LIP_JEWELS, neck: NECKS,
   pattern: L('Plain', 'Stripes', 'Pinstripe', 'Dots', 'Hibiscus', 'Leaves', 'Check', 'Tie-dye', 'Hearts', 'Stars', 'Zebra', 'Papaya', 'Knit', 'Zigzag', 'Ombre', 'Leopard', 'Tartan', 'Cable knit', 'Quilted', 'Denim', 'Cow', 'Camouflage', 'Lace', 'Handwriting', 'Elephants'),
 };
@@ -34,11 +35,11 @@ const zone = (c, a = 0) => ({ c, a }), piece = () => ({ s: 0, c: null, size: 0.5
 export const baseLook = () => ({
   v: 2, skin: '#edb78d', ink: 0.5, ears: 0.5,
   face: { shape: 1, size: 0.5, width: 0.5, height: 0.5, brow: 0.5, cheeks: 0.5, jaw: 0.5, chin: 0.5, chinW: 0.5, bone: 0.5, fore: 0.5, temple: 0.5, sharp: 0.5, masc: 0.5, earOut: 0.2 },
-  eyes: { style: 1, size: 0.5, w: 0.5, h: 0.5, gap: 0.5, y: 0.5, tilt: 0.5, lid: 0.5, low: 0.5, corner: 0.5, iris: 0.5, pupil: 0.5, hi: 1, shine: 0.5, color: '#6a3f1f', color2: null, asym: 0 },
-  brows: { style: 0, thick: 0.5, len: 0.5, arch: 0.5, y: 0.45, tilt: 0.5, gap: 0.5, lift: 0.5, color: 'hair' },
-  nose: { style: 1, size: 0.5, width: 0.5, height: 0.5, proj: 0.5, x: 0.5, y: 0.5, tilt: 0.5, line: 0.5, color: 'auto' },
+  eyes: { style: 13, size: 0.5, w: 0.5, h: 0.5, gap: 0.5, y: 0.5, tilt: 0.5, lid: 0.5, low: 0.5, corner: 0.5, iris: 0.5, pupil: 0.5, hi: 0, shine: 0.5, color: '#6a3f1f', color2: null, asym: 0 },
+  brows: { style: 4, thick: 0.5, len: 0.5, arch: 0.5, y: 0.45, tilt: 0.5, gap: 0.5, lift: 0.5, color: 'hair' },
+  nose: { style: 16, size: 0.5, width: 0.5, height: 0.5, proj: 0.5, x: 0.5, y: 0.5, tilt: 0.5, line: 0.5, color: 'auto' },
   mouth: { style: 0, size: 0.5, width: 0.5, thick: 0.5, up: 0.5, lo: 0.5, bow: 0.5, curve: 0.5, x: 0.5, y: 0.5, tilt: 0.5, line: 0.5, color: 'auto', tone: 0.6, hi: 0.35, shade: 0.5 },
-  details: { freckles: 0, dimples: 0, moles: 0, beauty: 0, acne: 0, wrinkles: 0, bags: 0, scar: 0, stubble: 0, tattoo: 0 },
+  details: { rosy: 0.5, freckles: 0, dimples: 0, moles: 0, beauty: 0, acne: 0, wrinkles: 0, bags: 0, scar: 0, stubble: 0, tattoo: 0 },
   beard: { style: 0, color: 'hair', len: 0.5 },
   makeup: { lash: { style: 0, len: 0.5, thick: 0.5, curl: 0.5, color: '#1a1014' }, liner: { style: 0, color: '#1a1014', amt: 0.5 }, shadow: { style: 0, c1: '#b5654a', c2: '#7d3b2c', amt: 0.7 }, lidGlitter: 0, blush: { style: 0, color: '#ff7a6a', amt: 0.6 }, lip: { style: 0, color: '#d9366b', amt: 0.8 }, gloss: 0, lipliner: { color: '#8c1f33', amt: 0 }, foundation: 0, contour: 0, highlight: 0, brow: 0, lens: { color: '#5fb4ff', amt: 0 }, gems: { style: 0, color: '#ffffff' }, paint: { style: 0, color: '#ffffff', amt: 0.8 } },
   hair: { style: 'curled-tips', color: '#42281b', len: 0.5, vol: 0.5, messy: 0.4, fringe: 0.5, sweep: 0.5, wide: 0.5, crown: 0.5, side: 0.5, back: 0.5, part: 0.5, curl: 0.5, roots: zone('#15100f'), tips: zone('#cfa056'), high: zone('#a8713a'), streak: zone('#ff5f9e'), half: zone('#e9e6ef'), front: { s: '', c: null }, sides: { s: '', c: null }, rear: { s: '', c: null }, add1: piece(), add2: piece(), add3: piece() },
@@ -48,7 +49,7 @@ export const baseLook = () => ({
   idle: 0, walk: 0,
 });
 /** How many choices each numbered option has, so a damaged save or a hand-made share code can never ask for one that does not exist. */
-const CAPS = { 'face.shape': 'shape', 'eyes.style': 'eyes', 'brows.style': 'brows', 'nose.style': 'nose', 'mouth.style': 'mouth', 'details.beauty': 'beauty', 'details.scar': 'scar', 'details.tattoo': 'tattoo', 'beard.style': 'beard', 'makeup.lash.style': 'lash', 'makeup.liner.style': 'liner', 'makeup.shadow.style': 'shadow', 'makeup.blush.style': 'blush', 'makeup.lip.style': 'lip', 'makeup.gems.style': 'gems', 'makeup.paint.style': 'paint', 'acc.glasses.s': 'glasses', 'acc.head.s': 'headwear', 'acc.ear.s': 'ears', 'acc.nose.s': 'noseJewel', 'acc.brow.s': 'browJewel', 'acc.lip.s': 'lipJewel', 'acc.neck.s': 'neck', 'hair.add1.s': 'piece', 'hair.add2.s': 'piece', 'hair.add3.s': 'piece', 'fits.top': 'top', 'fits.bot': 'bottom', 'fits.shoes': 'shoes', 'fits.tp': 'pattern', 'fits.bp': 'pattern', 'fits.sp': 'pattern', 'fits.tuck': 'tuck', 'fits.mid.s': 'mid', 'fits.out.s': 'out', 'fits.neck.s': 'wrap', 'fits.legs.s': 'socks', 'fits.belt.s': 'belt', 'fits.bag.s': 'bag', 'fits.mid.p': 'pattern', 'fits.out.p': 'pattern', 'fits.neck.p': 'pattern', 'fits.legs.p': 'pattern', 'fits.belt.p': 'pattern', 'fits.bag.p': 'pattern' }, COUNT = { 'fits.num': 100, idle: IDLE_NAMES.length, walk: WALK_NAMES.length };
+const CAPS = { 'face.shape': 'shape', 'eyes.style': 'eyes', 'eyes.hi': 'glint', 'brows.style': 'brows', 'nose.style': 'nose', 'mouth.style': 'mouth', 'details.beauty': 'beauty', 'details.scar': 'scar', 'details.tattoo': 'tattoo', 'beard.style': 'beard', 'makeup.lash.style': 'lash', 'makeup.liner.style': 'liner', 'makeup.shadow.style': 'shadow', 'makeup.blush.style': 'blush', 'makeup.lip.style': 'lip', 'makeup.gems.style': 'gems', 'makeup.paint.style': 'paint', 'acc.glasses.s': 'glasses', 'acc.head.s': 'headwear', 'acc.ear.s': 'ears', 'acc.nose.s': 'noseJewel', 'acc.brow.s': 'browJewel', 'acc.lip.s': 'lipJewel', 'acc.neck.s': 'neck', 'hair.add1.s': 'piece', 'hair.add2.s': 'piece', 'hair.add3.s': 'piece', 'fits.top': 'top', 'fits.bot': 'bottom', 'fits.shoes': 'shoes', 'fits.tp': 'pattern', 'fits.bp': 'pattern', 'fits.sp': 'pattern', 'fits.tuck': 'tuck', 'fits.mid.s': 'mid', 'fits.out.s': 'out', 'fits.neck.s': 'wrap', 'fits.legs.s': 'socks', 'fits.belt.s': 'belt', 'fits.bag.s': 'bag', 'fits.mid.p': 'pattern', 'fits.out.p': 'pattern', 'fits.neck.p': 'pattern', 'fits.legs.p': 'pattern', 'fits.belt.p': 'pattern', 'fits.bag.p': 'pattern' }, COUNT = { 'fits.num': 100, idle: IDLE_NAMES.length, walk: WALK_NAMES.length };
 const sane = (a, b, p) => {
   if (b === undefined || p === 'v') return a; if (a === null || typeof a === 'string') { if (b === null) return a === null ? null : a; if (typeof b !== 'string') return a; return p === 'hair.style' ? styleId(b) : /^hair\.(front|sides|rear)\.s$/.test(p) ? partId(p.split('.')[1], b) : (b === 'hair' && a === 'hair') || /^#[0-9a-f]{6}$/i.test(b) ? b : a; }
   if (typeof b !== 'number' || !Number.isFinite(b)) return a; const q = p.replace(/^fits\.\w+\./, 'fits.'), n = COUNT[q] || OPT[CAPS[q]]?.length; return n ? Math.max(0, Math.min(n - 1, Math.round(b))) : Math.max(0, Math.min(1, b));

@@ -82,7 +82,7 @@ export class Season {
   split(p, by, how = 'end') { this.s.pairs = this.s.pairs.filter(q => q !== p); const o = p.a === by ? p.b : p.a, w = 0.25 + this.rel(o, by).spark; this.shift(o, by, { trust: -0.3 * w, like: -0.22 * w, mad: 0.4 * w }); this.feel(o, -0.5 * w); this.note('part', { a: by, b: o }, 0.55 + 0.3 * w); (this.s.ep.includes('part')) || this.s.ep.push('part'); this.s.people[o].hurt = { by, day: this.s.day }; if (how !== 'gone') this.fame(by, -3); }
 
   /* ---------- memory ---------- */
-  note(t, o = {}, w = 0.2, x) { this.s.log.push({ d: this.s.day, p: this.s.phase, t, ...o, w: round(w), ...(x ? { x } : {}) }); if (this.s.log.length > 420) this.s.log.splice(0, 60); if (w > 0.45) this.s.heat = round(clamp(this.s.heat + (w - 0.3) * 0.2)); return o; }
+  note(t, o = {}, w = 0.2, x) { this.s.log.push({ d: this.s.day, p: this.s.phase, t, ...o, w: round(w), ...(x ? { x } : {}) }); if (this.s.log.length > 360 + 14 * this.in().length) this.s.log.splice(0, 60); if (w > 0.45) this.s.heat = round(clamp(this.s.heat + (w - 0.3) * 0.2)); return o; }
   /** A first line, heard by everybody at once. Returns who liked it most. */
   impress(id, style) { let top = null, ts = -9; for (const b of this.near(id)) { const v = TASTE[style](this.P[b].traits) - 0.45 + 0.15 * this.r(); this.shift(b, id, { like: 0.3 * v, spark: 0.12 * Math.max(0, v), know: 0.05 }); if (v > ts) { ts = v; top = b; } } return top; }
   /** What a remembers about b, newest first. */
@@ -123,7 +123,7 @@ export class Season {
 
   /* ---------- secrets ---------- */
   /** Anybody whose secret was left blank may turn out to have one. Up to five in all, so there is something to find. */
-  seedSecrets() { const all = this.mix(this.in()), bare = all.filter(id => !hush(this.P[id].secret)), old = this.mix(T.SECRET.past); bare.slice(0, Math.max(0, 5 - all.length + bare.length)).forEach((id, i) => this.secret('past', id, null, [id], old[i])); if (all.some(id => this.P[id].heavy && hush(this.P[id].secret))) return; const game = this.weigh(bare, id => (1 - this.t(id, 'honesty')) ** 2); if (game) this.secret('game', game, this.third(game), [game], T.SECRET.game[this.r() < 0.5 ? 0 : 1]); }
+  seedSecrets() { const all = this.mix(this.in()), bare = all.filter(id => !hush(this.P[id].secret)), old = this.mix(T.SECRET.past); bare.slice(0, Math.min(old.length, Math.max(0, Math.max(5, Math.round(all.length * 0.4)) - all.length + bare.length))).forEach((id, i) => this.secret('past', id, null, [id], old[i])); if (all.some(id => this.P[id].heavy && hush(this.P[id].secret))) return; const game = this.weigh(bare, id => (1 - this.t(id, 'honesty')) ** 2); if (game) this.secret('game', game, this.third(game), [game], T.SECRET.game[this.r() < 0.5 ? 0 : 1]); }
   secret(kind, by, about, knows, x) { const old = this.s.secrets.find(q => q.kind === kind && q.by === by && q.about === about && !q.told); if (old) { for (const k of knows) if (!old.knows.includes(k)) old.knows.push(k); return old; } const q = { id: 's' + (this.s.n = (this.s.n || 0) + 1), kind, by, about, x: x || this.line(T.SECRET[kind]), knows: [...new Set(knows)], told: false, d: this.s.day }; this.s.secrets.push(q); return q; }
   tell(q) { return this.fill(q.x, { a: q.by, c: q.about }); }
   /** Secrets a could pass to b: known, not public, and not b's own. */

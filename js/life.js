@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Avatar } from './avatar.js';
 import { groundY, POOL_Y } from './villa.js';
-import { PLACES } from './places.js';
+import { PLACES, round } from './places.js';
 import { babble, sfx } from './sound.js';
 import { DANCES, SEATED } from './poses.js';
 import { SEA } from './land.js';
@@ -42,7 +42,7 @@ export class Life {
     this.island = island; this.fx = null; this.mood = 'evening'; this.slot = slot; this.small = small; this.face = small ? 256 : face; this.list = []; this.talks = []; this.chatIn = 2; this.dress = []; this.root = new THREE.Group(); this.near = new THREE.Vector3(); this.rides = new Rides(this); this.n = 0;
     this.ring = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.13, 14, 36), new THREE.MeshStandardMaterial({ color: '#ff7eb6', roughness: 0.35 })); this.ring.rotation.x = -Math.PI / 2; this.ring.castShadow = true; this.ring.visible = false; this.root.add(this.ring);
   }
-  add(p) { const r = new Resident(p, this.slot, this.face, this.small ? 0.45 : 0.75, this.small ? 512 : 1024); this.list.push(r); this.root.add(r.av.group); this.place(r); return r; }
+  add(p) { const many = crowd().length > 16, r = new Resident(p, this.slot, this.face, this.small ? (many ? 0.38 : 0.45) : many ? 0.6 : 0.75, this.small ? 512 : 1024); this.list.push(r); this.root.add(r.av.group); this.place(r); return r; }
   /** Only these people are about today. null brings everybody back. */
   cast(ids) { this.only = ids; for (const r of this.list) { const off = !!ids && !ids.includes(r.p.id); if (off && !r.off) { this.end(r); this.unride(r); r.at = null; } else if (!off && r.off) { r.off = false; this.place(r); } r.off = off; r.av.group.visible = !off; } if (!ids) { for (const r of [...this.list]) if (r.extra) { this.unride(r); this.root.remove(r.av.group); r.av.dispose(); this.list.splice(this.list.indexOf(r), 1); } this.camps = null; } }
   show(ids) { for (const id of ids) { const r = this.list.find(x => x.p.id === id); if (r?.off) { r.off = false; r.av.group.visible = true; } } }
@@ -55,7 +55,7 @@ export class Life {
   wet(p) { return p.y < SEA - 0.2 || p.y < groundY(p.x, p.z) - 0.3; }
   free_(ids) { for (const id of ids) this.free(this.list.find(r => r.p.id === id)); }
   /** Someone's look changed in the creator. */
-  sync(people) { for (const r of [...this.list]) { const p = people.find(x => x.id === r.p.id); if (!p && r.extra) continue; if (!p) { this.end(r); this.unride(r); this.root.remove(r.av.group); r.av.dispose(); this.list.splice(this.list.indexOf(r), 1); } else { if (p !== r.p) { if (p.look !== r.p.look) r.av.set(p.look); r.p = p; } } } this.todo = people.filter(p => !this.list.some(r => r.p.id === p.id)).slice(0, Math.max(0, 16 - this.list.length)).map(p => p.id); if (this.together && !this.todo.length) this.gather(); }
+  sync(people) { for (const r of [...this.list]) { const p = people.find(x => x.id === r.p.id); if (!p && r.extra) continue; if (!p) { this.end(r); this.unride(r); this.root.remove(r.av.group); r.av.dispose(); this.list.splice(this.list.indexOf(r), 1); } else { if (p !== r.p) { if (p.look !== r.p.look) r.av.set(p.look); r.p = p; } } } this.todo = people.filter(p => !this.list.some(r => r.p.id === p.id)).filter(p => !this.only || this.only.includes(p.id)).slice(0, Math.max(0, (this.only ? 60 : 24) - this.list.length)).map(p => p.id); if (this.together && !this.todo.length) this.gather(); }
   /** New faces are built one at a time, between frames, so nothing stutters. */
   arrive(dt) { if (!this.todo?.length || (this.todoT = (this.todoT ?? 0.1) - dt) > 0) return; this.todoT = 0.14; const id = this.todo.shift(), p = crowd().find(x => x.id === id); if (!p || this.list.some(r => r.p.id === id)) return; const r = this.add(p); if (this.only && !this.only.includes(id)) { r.off = true; r.av.group.visible = false; } if (this.together) { this.gather(); r.av.play('wave', 2.2); } }
   taken(place, k, me) { return this.list.some(r => r !== me && r.at && r.at.place === place && r.at.k === k); }
@@ -72,7 +72,7 @@ export class Life {
   /** Put someone straight onto a spot, without walking. */
   place(r, at = this.choose(r)) { if (!at) return; this.unride(r); r.at = at; r.state = 'stay'; r.pos.set(at.s[0], this.height(at.s), at.s[1]); r.av.group.rotation.y = at.s[2]; this.settle(r); r.av.fresh = true; }
   /** Everyone round the fire, for the opening shot. */
-  gather() { for (const t of [...this.talks]) this.end(t.a); const S = PLACES.fire.spots; const on = this.list.filter(r => !r.off), n = on.length, mid = Math.min(S.length, 11); on.forEach((r, i) => { const k = n <= mid ? Math.round(lerp((mid - 1) / 2 - (n - 1) / 2, (mid - 1) / 2 + (n - 1) / 2, n > 1 ? i / (n - 1) : 0.5)) : i, s = S[k] || [10.6 + (i - 11.5) * 0.9, 6.4, Math.PI, 'idle']; r.av.act = null; r.path = null; r.turn = undefined; this.place(r, { place: 'fire', k, s }); r.wait = 1e9; }); this.together = true; }
+  gather() { for (const t of [...this.talks]) this.end(t.a); const on = this.list.filter(r => !r.off), n = on.length; on.forEach((r, i) => { r.av.act = null; r.path = null; r.turn = undefined; this.place(r, { place: 'fire', k: i, s: round(i, n) }); r.wait = 1e9; }); this.together = true; }
   /** The show moves on: people drift back to their own evenings. */
   scatter() { if (!this.together) return; this.together = false; for (const t of [...this.talks]) this.end(t.a); for (const r of this.list) r.at = null; for (const r of this.list) { if (r.off) continue; r.av.act = null; this.place(r); r.wait = R(4, 30); } }
   /** Where most of the action is. */
@@ -98,7 +98,7 @@ export class Life {
       if (r.state === 'walk') { const q = r.path[r.i]; if (!q && !this.rides.free(r.at.place, r.at.s)) { const n = this.choose(r, true); n ? this.go(r, n) : (r.state = 'stay'); } else if (!q) { const s = r.at.s, y = this.height(s); if (Math.hypot(s[0] - p.x, s[1] - p.z) > 0.12 || Math.abs(y - p.y) > 0.2) this.hop(r, [s[0], y, s[1]], 'stay'); else { r.state = 'stay'; r.turn = s[2]; this.settle(r); } } else { const dx = q[0] - p.x, dz = q[1] - p.z, l = Math.hypot(dx, dz), e = wrap(Math.atan2(dx, dz) - g.rotation.y); g.rotation.y += e * Math.min(1, dt * 8); const v = (r.hurry && r.path.length - r.i > 1 ? r.hurry : r.speed) * clamp(1.2 - Math.abs(e)); let sx = 0, sz = 0; for (const o of this.list) if (o !== r && !o.off) { const ox = p.x - o.pos.x, oz = p.z - o.pos.z, m = Math.hypot(ox, oz); if (m < 0.95 && m > 0.01) { const k = (0.95 - m) * 1.5; sx += (ox / m - oz / m * 0.7) * k; sz += (oz / m + ox / m * 0.7) * k; } } r.av.speed += (v - r.av.speed) * Math.min(1, dt * 7); const st = Math.min(l, r.av.speed * dt); p.x += Math.sin(g.rotation.y) * st; p.z += Math.cos(g.rotation.y) * st; if ((sx || sz) && Math.abs(groundY(p.x + sx * dt * 3, p.z + sz * dt * 3) - p.y) < 0.3) { p.x += sx * dt; p.z += sz * dt; } const gy = groundY(p.x, p.z); if (gy > p.y - 0.45) p.y += (gy - p.y) * Math.min(1, dt * 12); if (l < 0.16 + st) r.i++; } }
       if (r.state === 'hop') { r.ht += dt / 0.46; const k = clamp(r.ht), e = k * k * (3 - 2 * k), wet = r.to[1] < SEA - 0.2 || r.to[1] < groundY(r.to[0], r.to[2]) - 0.3; p.set(lerp(r.from[0], r.to[0], e), lerp(r.from[1], r.to[1], e) + Math.sin(k * Math.PI) * 0.34, lerp(r.from[2], r.to[2], e)); if (r.then === 'stay') g.rotation.y = r.yaw0 + wrap(r.at.s[2] - r.yaw0) * e; if (r.ht > 0.35 && r.then === 'stay' && !r.sat) { r.sat = 1; this.settle(r); } if (r.ht >= 1) { r.sat = 0; r.state = r.then; r.av.boing(0.5); if (wet) this.splash(r); } }
       // far away or off screen: fewer face repaints
-      r.av.faceGap = d < 5 ? 0.03 : d < 11 ? 0.07 : 0.16; r.av.visible = d < 24; r.lag = (r.lag || 0) + dt; if (d < 32 || (this.n + r.p.id.length + (r.odd ??= Math.random() * 4 | 0)) % 4 === 0) { r.av.update(r.lag); r.lag = 0; }
+      r.av.faceGap = d < 5 ? 0.03 : d < 11 ? 0.07 : 0.16; r.av.visible = d < 24; r.lag = (r.lag || 0) + dt; if (d < (this.list.length > 14 ? 3.2 : 32) || (this.n + (r.odd ??= Math.random() * 4 | 0)) % (d < 32 ? 2 : 4) === 0) { r.av.update(r.lag); r.lag = 0; }
     }
   }
   talk(t, dt) {

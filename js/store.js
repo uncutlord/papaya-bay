@@ -6,8 +6,8 @@ import { openStore, newDoc, check, headOf, pack, uid, why, SCHEMA } from './save
 
 const KEY = 'papaya-bay-1', read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 const some = (l, d) => (Array.isArray(l) && l.length ? l : d), arr = v => (Array.isArray(v) ? v : []), copy = v => JSON.parse(JSON.stringify(v));
-/** The fewest people a season can run with, and the most the villa holds. */
-export const LEAST = 4, MOST = 16;
+/** The fewest people a season can run with, and the most the villa holds at once. People who have gone home stay in the game's cast, but take up no room. */
+export const LEAST = 4, MOST = 30, KEEP = 80;
 /** Make sure a person from an old save has everything a person needs. Everybody here is an adult. */
 export const fixPerson = p => ({ id: p.id || uid(), name: String(p.name ?? 'New arrival').slice(0, 28), who: ['m', 'f', 'x'].includes(p.who) ? p.who : 'x', age: Math.max(21, Math.min(60, +p.age || 24)), job: String(p.job || '').slice(0, 40), bio: String(p.bio || '').slice(0, 400), line: String(p.line || '').slice(0, 60), traits: Object.fromEntries(TRAITS.map(([k]) => [k, Math.max(0, Math.min(1, +(p.traits?.[k] ?? 0.5)))])), into: some(['m', 'f', 'x'].filter(k => p.into?.includes?.(k)), ['m', 'f', 'x']), type: arr(p.type).filter(k => WINS.some(t => t[0] === k)).slice(0, 3), likes: arr(p.likes).filter(x => typeof x === 'string').slice(0, 4), secret: String(p.secret || '').slice(0, 120), heavy: !!p.heavy, crush: typeof p.crush === 'string' ? p.crush : null, voice: +(p.voice ?? 0.5), look: fix(p.look), own: true });
 export const newPerson = () => fixPerson({ name: '', traits: {}, look: baseLook() });
@@ -16,7 +16,7 @@ const looks = L => arr(L).filter(Boolean).slice(0, 40).map(p => ({ id: String(p.
 let S, D = null; const subs = new Set();
 export function boot(hot) {
   const saved = read(), h = hot && hot.v === 2 ? hot : null;
-  S = { v: 2, screen: h?.screen && h.screen !== 'show' ? h.screen : 'home', game: h?.game || null, games: [], people: arr(h?.people).map(fixPerson), cast: arr(h?.cast).map(fixPerson), presets: looks(h?.presets || saved.presets), prefs: { ...PREFS, ...(typeof saved.prefs === 'object' ? saved.prefs : {}), ...h?.prefs }, show: h?.show || null, kept: null, trouble: null, saved: 0, air: null, live: [], chips: null, banner: null, draft: h?.draft ? fixPerson(h.draft) : null, draftFor: h?.draftFor || 'people', draftNew: !!h?.draftNew, met: false, left: null, before: h?.before || null, slot: 'day', past: [], next: [], tab: h?.tab || 'face', sub: h?.sub || 'shape', view: 'auto', light: 'studio', tall: false, compare: false, mood: 'morning', place: 'pool', follow: null, emo: { name: 'Neutral', k: 1, manual: {} }, test: { act: 'idle', speed: 0.9, spin: false, scene: 'solo', wind: false }, toast: null, menu: null, find: '', ready: false, progress: 0, note: '', fps: 60 };
+  S = { v: 2, screen: h?.screen && h.screen !== 'show' ? h.screen : 'home', game: h?.game || null, games: [], people: arr(h?.people).map(fixPerson), cast: arr(h?.cast).map(fixPerson), presets: looks(h?.presets || saved.presets), prefs: { ...PREFS, ...(typeof saved.prefs === 'object' ? saved.prefs : {}), ...h?.prefs }, show: h?.show || null, kept: null, trouble: null, saved: 0, air: null, live: [], chips: null, banner: null, draft: h?.draft ? fixPerson(h.draft) : null, draftFor: h?.draftFor || 'people', draftNew: !!h?.draftNew, met: false, left: null, before: h?.before || null, slot: 'day', past: [], next: [], tab: h?.tab || 'face', sub: h?.sub || 'shape', view: 'auto', light: 'studio', tall: false, compare: false, mood: 'morning', place: 'pool', follow: null, thought: null, boat: false, emo: { name: 'Neutral', k: 1, manual: {} }, test: { act: 'idle', speed: 0.9, spin: false, scene: 'solo', wind: false }, toast: null, menu: null, find: '', ready: false, progress: 0, note: '', fps: 60 };
 }
 const byPlayed = L => L.slice().sort((a, b) => b.played - a.played);
 /** Open what this browser has kept: every game, everybody the player ever made, and their settings. */
@@ -65,8 +65,11 @@ export async function importGame(text) { let raw; try { raw = JSON.parse(text); 
 
 /* ---------- people ---------- */
 export const putPerson = p => set({ cast: S.cast.some(q => q.id === p.id) ? S.cast.map(q => (q.id === p.id ? p : q)) : [...S.cast, p] });
+/** How many people are in the villa or on their way to it. */
+export const inside = (s = S) => (s.show && !s.show.over ? s.cast.filter(p => s.show.people[p.id]?.in !== false).length : s.cast.length);
+const full = () => (inside() >= MOST || S.cast.length >= KEEP) && (toast(S.show && !S.show.over ? `The villa is full. It holds ${MOST}.` : `The villa holds ${MOST}. Take somebody out first.`), true);
 /** Somebody from the player's own characters joins this game as a copy, so changes here stay here. */
-export function castPerson(p) { if (S.cast.length >= MOST) return void toast(`The villa holds ${MOST}. Take somebody out first.`); const d = fixPerson(copy(p)); if (S.cast.some(q => q.id === d.id)) d.id = uid(); putPerson(d); save(); return d; }
+export function castPerson(p) { if (full()) return; const d = fixPerson(copy(p)); if (S.cast.some(q => q.id === d.id)) d.id = uid(); putPerson(d); save(); return d; }
 export function uncast(id) { set({ cast: S.cast.filter(p => p.id !== id).map(p => (p.crush === id ? { ...p, crush: null } : p)), game: S.game && { ...S.game, late: S.game.late.filter(x => x !== id) } }); save(); }
 export const setLate = (id, on) => { set({ game: { ...S.game, late: on ? [...new Set([...S.game.late, id])] : S.game.late.filter(x => x !== id) } }); save(); };
 export function dropPerson(id) { set({ people: S.people.filter(p => p.id !== id) }); save(); }
@@ -91,6 +94,6 @@ export const redo = () => { if (!S.next.length) return; hold = null; set({ past:
 export const openDraft = (p, where = 'people', fresh = !p) => { const d = p ? copy(p) : newPerson(); forget(); set({ draft: d, draftNew: fresh, met: false, draftFor: where, before: copy(d.look), past: [], next: [], screen: 'create', tab: 'face', sub: 'shape', view: 'auto', compare: false, emo: { name: 'Neutral', k: 1, manual: {} }, slot: 'day', find: '' }); };
 /** Keep the draft: in this game if it was opened from one, and always among the player's own characters. False if there is no room. */
 export function keepDraft() {
-  const d = fixPerson({ ...S.draft, name: S.draft.name.trim() || 'New arrival' }), put = L => (L.some(p => p.id === d.id) ? L.map(p => (p.id === d.id ? d : p)) : [d, ...L]); if (S.draftFor === 'cast') { if (S.cast.length >= MOST && !S.cast.some(p => p.id === d.id)) { toast(`The villa holds ${MOST}. Take somebody out first.`); return false; } putPerson(d); }
+  const d = fixPerson({ ...S.draft, name: S.draft.name.trim() || 'New arrival' }), put = L => (L.some(p => p.id === d.id) ? L.map(p => (p.id === d.id ? d : p)) : [d, ...L]); if (S.draftFor === 'cast') { if (!S.cast.some(p => p.id === d.id) && full()) return false; putPerson(d); }
   set({ people: put(S.people), draft: d, draftNew: false, before: copy(d.look), past: [], next: [] }); forget(); save(); return true;
 }

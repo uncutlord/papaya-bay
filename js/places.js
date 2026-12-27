@@ -37,6 +37,11 @@ const OUT = {
   skis: { name: 'Jet skis', site: 'marina', at: [-40.4, -0.1, 28.8], cam: [-0.9, 1.08, 9], spots: [[-41.4, 27.2, -1.5, 'ski', -0.04, 1, SEA + 0.44], [-41.4, 28.9, -1.62, 'ski', -0.04, 1, SEA + 0.44], [-41.4, 30.7, -1.55, 'ski', -0.04, 1, SEA + 0.44], [-38.6, 27.3, -1.4, 'wave'], [-38.4, 30.9, -1.7, 'idle']] },
   cruiser: { name: 'The boat', site: 'marina', at: [-33.6, 0.3, 23.4], cam: [0.75, 1.06, 9.4], spots: [[-32.9, 23.45, 0, 'boat', 0.3, 0, DECK], [-33.4, 21.25, 0, 'boat', 0.32, 0, DECK], [-32.4, 21.25, 0, 'boat', 0.32, 0, DECK], [-33.55, 22.3, H, 'boat', 0.32, 0, DECK], [-32.25, 22.3, -H, 'boat', 0.32, 0, DECK], [-35.6, 21.0, 1.3, 'wave'], [-35.7, 25.4, 1.8, 'idle']] },
 };
+/** Where the i-th of n people goes when everybody meets at the fire: eleven on the sofa, the rest standing behind it in a curve, two rows deep if need be. */
+export function round(i, n) {
+  const S = PLACES.fire.spots, [fx, , fz] = PLACES.fire.at; if (n <= 11) return S[Math.max(0, Math.min(10, Math.round(n > 1 ? 5 - (n - 1) / 2 + (n - 1) * i / (n - 1) : 5)))]; if (i < 11) return S[i];
+  const a = i - 11, back = Math.min(13, n - 11), far = n - 11 - back, row = a < back ? 0 : 1, k = row ? a - back : a, m = row ? far : back, gap = Math.min(row ? 0.26 : 0.36, 3.9 / m), t = PI / 2 + (k - (m - 1) / 2) * gap, r = row ? 4.2 : 3.36; return [fx + Math.cos(t) * r, fz - Math.sin(t) * r, Math.atan2(-Math.cos(t), Math.sin(t)), 'idle'];
+}
 export const PLACES = { ...HOME, ...OUT };
 /** Parts of the island, as the map names them. at: where the sign hangs. */
 export const AREAS = [

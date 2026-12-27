@@ -19,9 +19,12 @@ const PLANS = {
   5: { '1.0': 'arrivals', '1.2': 'first', '2.0': 'arrive', '2.1': 'challenge', '2.2': 'date', '3.0': 'split', '3.1': 'bottle', '3.2': 'reunion', '4.0': 'secrets', '4.1': 'challenge', '4.2': 'vote', '5.0': 'letters', '5.2': 'finale' },
 };
 
+/** The end of "Nobody knows that Ana..." however it was typed: no leading she, he or they, no full stop. */
+export const hush = t => (t || '').replace(/[{}]/g, '').trim().replace(/^(she|he|they|i)\s+/i, '').replace(/[.!\s]+$/, '');
+
 export class Season {
   constructor(state, cast) { this.s = state; this.P = Object.fromEntries(cast.map(p => [p.id, p])); }
-  /** starters live in the villa from day one; late ones wait on the boat. you: the player's contestant, or null to produce. */
+  /** starters live in the villa from day one; late ones wait on the boat. you: somebody the player is deciding for just now. Nobody, to begin with: there is no main character. */
   static start({ cast, starters, late = [], you = null, days = 10, seed = 1 }) {
     const s = { v: 1, seed, rng: seed >>> 0 || 1, days, day: 1, phase: 0, step: 'open', left: 0, you, over: false, people: {}, rel: {}, pairs: [], secrets: [], log: [], due: [], used: [], heat: 0.25, calm: 0, beats: [], split: false, safe: null, out: [], ep: [] }, S = new Season(s, cast);
     for (const id of starters) S.join(id); s.late = late.slice(); S.seedSecrets(); return S;
@@ -38,7 +41,12 @@ export class Season {
   t(id, k) { return this.P[id].traits[k]; }
 
   /* ---------- people ---------- */
-  join(id, o = {}) { const s = this.s; s.people[id] = { in: true, camp: 'v', mood: 0.35, fame: 46 + 8 * this.t(id, 'charm') + 6 * this.r(), needs: { social: 0.6, romance: 0.4, rest: 0.8, fun: 0.6 }, day: s.day, kisses: 0, rows: 0, spot: 'pool', ...o }; for (const b of this.in()) if (b !== id) { this.rel(id, b); this.rel(b, id); } }
+  join(id, o = {}) { const s = this.s; s.people[id] = { in: true, camp: 'v', mood: 0.35, fame: 46 + 8 * this.t(id, 'charm') + 6 * this.r(), needs: { social: 0.6, romance: 0.4, rest: 0.8, fun: 0.6 }, day: s.day, kisses: 0, rows: 0, spot: 'pool', ...o }; for (const b of this.in()) if (b !== id) { this.rel(id, b); this.rel(b, id); } this.baggage(id); }
+  /** What the player wrote about somebody comes in with their suitcase: the secret they are hiding and the person they already like. */
+  baggage(id) {
+    const s = this.s, P = this.P[id], seen = (s.bags ??= []), x = hush(P.secret); if (x && !seen.includes(id)) { seen.push(id); this.secret(P.heavy ? 'game' : 'past', id, null, [id], '{a} ' + x); }
+    for (const a of this.in()) { const c = this.P[a].crush; if (!c || a === c || (a !== id && c !== id) || seen.includes(a + '>' + c) || !s.people[c]?.in) continue; seen.push(a + '>' + c); const r = this.rel(a, c); r.spark = Math.max(r.spark, 0.44); r.like = Math.max(r.like, 0.28); r.know = Math.max(r.know, 0.1); this.secret('crush', a, c, [a]); }
+  }
   in() { return Object.keys(this.s.people).filter(id => this.s.people[id].in && this.P[id]); }
   /** Everybody a person can reach right now. */
   near(id) { const c = this.s.people[id]?.camp; return this.in().filter(b => b !== id && this.s.people[b].camp === c); }
@@ -49,7 +57,7 @@ export class Season {
   /* ---------- feelings ---------- */
   chem(a, b) { return (this._ch ??= {})[a < b ? a + b : b + a] ??= chemistry(this.P[a], this.P[b]); }
   /** The most a could ever fancy b. Nought if b is not who a falls for. Luck is new every season. */
-  pull(a, b) { const A = this.P[a], B = this.P[b]; if (!A || !B || !A.into.includes(B.who)) return 0; const luck = (hash(this.s.seed + a + '>' + b) % 1000) / 1000, both = B.into.includes(A.who) ? 1 : 0.8; return clamp((0.3 + 0.52 * luck + 0.16 * B.traits.charm + 0.1 * A.likes.filter(x => B.likes.includes(x)).length) * both); }
+  pull(a, b) { const A = this.P[a], B = this.P[b]; if (!A || !B) return 0; if (A.crush === b) return 0.96; if (!A.into.includes(B.who)) return 0; const luck = (hash(this.s.seed + a + '>' + b) % 1000) / 1000, both = B.into.includes(A.who) ? 1 : 0.8, T = A.type || [], want = T.length ? 0.4 * luck + 0.36 * T.reduce((t, k) => t + (B.traits[k] ?? 0.5), 0) / T.length : 0.52 * luck + 0.16 * B.traits.charm; return clamp((0.3 + want + 0.1 * A.likes.filter(x => B.likes.includes(x)).length) * both); }
   rel(a, b) { const k = a + '>' + b; return (this.s.rel[k] ??= { like: round(0.12 * (this.chem(a, b).warm + 0.4)), spark: round(this.pull(a, b) * 0.3), trust: round(0.42 + 0.12 * this.t(a, 'kindness')), know: 0, mad: 0, envy: 0 }); }
   /** Change how a feels about b. Returns what actually moved, for showing on screen. */
   shift(a, b, d) {
@@ -112,7 +120,8 @@ export class Season {
   }
 
   /* ---------- secrets ---------- */
-  seedSecrets() { const all = this.mix(this.in()), old = this.mix(T.SECRET.past); all.slice(0, 5).forEach((id, i) => this.secret('past', id, null, [id], old[i])); const game = this.weigh(all, id => (1 - this.t(id, 'honesty')) ** 2); if (game) this.secret('game', game, this.third(game), [game], T.SECRET.game[this.r() < 0.5 ? 0 : 1]); }
+  /** Anybody whose secret was left blank may turn out to have one. Up to five in all, so there is something to find. */
+  seedSecrets() { const all = this.mix(this.in()), bare = all.filter(id => !hush(this.P[id].secret)), old = this.mix(T.SECRET.past); bare.slice(0, Math.max(0, 5 - all.length + bare.length)).forEach((id, i) => this.secret('past', id, null, [id], old[i])); if (all.some(id => this.P[id].heavy && hush(this.P[id].secret))) return; const game = this.weigh(bare, id => (1 - this.t(id, 'honesty')) ** 2); if (game) this.secret('game', game, this.third(game), [game], T.SECRET.game[this.r() < 0.5 ? 0 : 1]); }
   secret(kind, by, about, knows, x) { const old = this.s.secrets.find(q => q.kind === kind && q.by === by && q.about === about && !q.told); if (old) { for (const k of knows) if (!old.knows.includes(k)) old.knows.push(k); return old; } const q = { id: 's' + (this.s.n = (this.s.n || 0) + 1), kind, by, about, x: x || this.line(T.SECRET[kind]), knows: [...new Set(knows)], told: false, d: this.s.day }; this.s.secrets.push(q); return q; }
   tell(q) { return this.fill(q.x, { a: q.by, c: q.about }); }
   /** Secrets a could pass to b: known, not public, and not b's own. */

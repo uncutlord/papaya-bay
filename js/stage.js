@@ -1,7 +1,8 @@
 // Stagecraft: puts people on their marks, points the cameras, and turns the scripts into something to watch.
 // Every method the scripts call on io lives here. Words and buttons go to the interface through the store.
 import * as THREE from 'three';
-import { PLACES, FIRE, DOCK, SEA, groundY } from './villa.js';
+import { FIRE, DOCK, SEA, groundY } from './villa.js';
+import { PLACES } from './places.js';
 import { get, set, save } from './store.js';
 import { on } from './bus.js';
 import { Shelly, Boat } from './host.js';
@@ -31,7 +32,7 @@ export class Stage {
   constructor(engine) {
     this.e = engine; this.life = engine.life; this.isl = engine.island; this.fxs = engine.fx; this.t = 0; this.timers = []; this.shot = { k: 'wide' }; this.on = []; this.place_ = null; this.fast = false; this.dead = false; this.look = V(); this.v = V(); this.near = {}; this.seq = 0; this.wait_ = null; this.voice = null; this.tickers = new Set();
     this.shelly = new Shelly(); this.shelly.group.visible = false; this.boat_ = new Boat(); this.boat_.group.visible = false; this.isl.root.add(this.shelly.group, this.boat_.group); const a = -1.12; this.shelly.group.position.set(FIRE.x + Math.cos(a) * 2.32, 0, FIRE.z - Math.sin(a) * 2.32); this.shelly.group.rotation.y = Math.atan2(-Math.cos(a), Math.sin(a)); this.boat_.y0 = SEA + 0.42;
-    this.off = [on('air', k => this.answer(k)), on('skip', () => { this.fast = true; this.answer(null, true); })];
+    const poke = () => { this.poked = this.t; }; addEventListener('pointerdown', poke, true); addEventListener('keydown', poke, true); this.off = [() => { removeEventListener('pointerdown', poke, true); removeEventListener('keydown', poke, true); }, on('air', k => this.answer(k)), on('skip', () => { this.fast = true; this.answer(null, true); })];
   }
   /** Stop the script that is running and let everybody go. */
   stop() { this.dead = true; const w = this.wait_; this.wait_ = null; w?.no(STOP); for (const t of this.timers) t.no(STOP); this.timers = []; for (const f of this.off) f(); this.isl.root.remove(this.shelly.group, this.boat_.group); this.life.cast(null); this.dark(false); this.rain(false); music.mood(null); set({ air: null, live: [], chips: [], cine: false }); }
@@ -160,8 +161,13 @@ export class Stage {
   async back(S) { const m = MOODS[S.s.phase]; this.life.camps = S.s.split ? Object.fromEntries(S.in().map(id => [id, S.s.people[id].camp])) : null; this.life.setMood(m); this.isl.setMood(m, true); set({ mood: m }); music.mood(m); this.cut({ k: 'wide' }); }
   async recap(S) { this.fast = false; await this.show_({ k: 'recap', day: S.s.day }); }
   async end(S) { this.fast = false; this.checkpoint(S); await this.ask_({ k: 'end' }); }
-  async out() { this.fast = false; await this.ask_({ k: 'ask', title: 'Your season is over, but the show is not.', opts: [{ t: 'Watch how it ends', s: 'w' }, { t: 'Shout at the screen from home', s: 'f' }] }); }
-  async turn(S) { this.ok(); this.fast = false; this.life.free_(this.on); this.on = []; this.place_ = null; this.duo = null; this.shelly.group.visible = false; this.roam = true; set({ follow: null, chips: null, banner: null }); this.e.roam(S.you ? this.r(S.you) : null, S.you && S.s.split && S.s.people[S.you].camp === 'c' ? 'beach' : null); this.air({ k: 'turn' }); this.need = true; const x = await this.hold(); this.need = false; this.roam = false; this.ok(); const b = { ...this.e.rig.b }; this.cut({ k: 'free', f: () => ({ ...b }) }, true); this.air(null); set({ follow: null }); return x; }
+  /** Whoever the player was deciding for has gone home. The show, and the player, carry on. */
+  async out(S, id) { this.fast = false; S.s.you = null; if (S.s.star === id) S.s.star = null; await this.tip(`${S.name(id)} has gone home. Tap anybody else to follow them.`); }
+  async turn(S) { this.ok(); this.fast = false; this.life.free_(this.on); this.on = []; this.place_ = null; this.duo = null; this.shelly.group.visible = false; this.roam = true; const star = !S.you && S.s.people[S.s.star]?.in ? S.s.star : null; set({ follow: null, chips: null, banner: null }); this.e.roam(S.you || star ? this.r(S.you || star) : null, S.you && S.s.split && S.s.people[S.you].camp === 'c' ? 'beach' : null); this.air({ k: 'turn' }); if (star) set({ follow: star }); this.need = true; this.drift(this.seq); const x = await this.hold(); this.need = false; this.roam = false; this.ok(); const b = { ...this.e.rig.b }; this.cut({ k: 'free', f: () => ({ ...b }) }, true); this.air(null); set({ follow: null }); return x; }
+  /** With nobody to decide for, free time can pass by itself. Touching the screen, or an open page, holds it. */
+  drift(n) { const arm = t => this.timers.push({ t, yes: go, no: () => {} }), go = () => { if (this.dead || this.seq !== n || !this.wait_) return; if (!get().prefs.auto || this.S.you || this.t - (this.poked ?? -99) < 7 || document.querySelector('.veil')) return arm(2.5); this.answer({ do: 'end' }); }; arm(13); }
+  /** Nobody is the main character, so ask whose go the player would like to take. */
+  async playFor(ids, name) { this.ok(); if (this.fast || get().prefs.auto) return null; const L = ids.filter(id => this.r(id)); return L.length ? (await this.ask_({ k: 'choose', ids: L, title: 'Whose go do you want to take?', sub: `Your score in ${name} will be theirs.`, none: 'Just watch' })) || null : null; }
   async game(name, o) { this.ok(); this.fast = false; const x = await this.ask_({ k: 'game', name, me: o.me, mate: o.mate }); return clamp(x ?? 0.4); }
   checkpoint(S) { set({ show: JSON.parse(JSON.stringify(S.s)) }); save(); }
   /** The boat and whoever is in it. */

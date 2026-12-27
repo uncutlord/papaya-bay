@@ -1,17 +1,13 @@
-// Twelve original contestants, designed by hand. Everyone is in their twenties or thirties.
+// The people from the first version of the game. New games start empty and the player makes everybody;
+// this file is only fetched to carry on a season that began with these people in it. Everyone is in their twenties or thirties.
 // A person is plain data: who they are, how they behave, and a look.
-import { baseLook, fit } from './looks.js';
+import { baseLook, fit, merge } from './looks.js';
 
-const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
-/** Lay changes over a look, field by field. */
-export const merge = (a, b) => { const o = { ...a }; for (const k in b) o[k] = isObj(b[k]) && isObj(a[k]) ? merge(a[k], b[k]) : b[k]; return o; };
 const look = o => merge(baseLook(), o), g = (s, c, x = {}) => ({ s, c, ...x });
-export const TRAITS = [['charm', 'Charm'], ['honesty', 'Honesty'], ['loyalty', 'Loyalty'], ['drama', 'Drama'], ['confidence', 'Confidence'], ['jealousy', 'Jealousy'], ['kindness', 'Kindness'], ['humour', 'Humour']];
 const T = (charm, honesty, loyalty, drama, confidence, jealousy, kindness, humour) => ({ charm, honesty, loyalty, drama, confidence, jealousy, kindness, humour });
 /** Where each person's bones sit between feminine and masculine, unless their own look says otherwise. */
 const MASC = { m: 0.8, f: 0.14, x: 0.5 };
 const person = (id, who, name, age, job, bio, line, traits, into, likes, voice, l) => ({ id, who, name, age, job, bio, line, traits, into, likes, voice, look: look(merge({ face: { masc: MASC[who] ?? 0.5 } }, l)) });
-export const INTERESTS = ['Stargazing', 'Surfing', 'Baking', 'Dancing', 'Gaming', 'Vinyl', 'Fashion', 'Plants', 'Gym', 'Books', 'Magic', 'Skating', 'Cooking', 'Hiking', 'Painting', 'Karaoke'];
 
 export const CAST = [
   person('marlowe', 'm', 'Marlowe Quill', 26, 'Rooftop astronomer', 'Knows every constellation and forgets every birthday. Falls for people who ask good questions.', 'You are my least cloudy night.', T(0.45, 0.8, 0.85, 0.2, 0.35, 0.4, 0.7, 0.6), ['f', 'x'], ['Stargazing', 'Books', 'Vinyl'], 0.4, {

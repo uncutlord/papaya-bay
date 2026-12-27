@@ -8,7 +8,7 @@ const E = { chat: { 3: ['Extremely happy', 0.8], 2: ['Happy', 0.9], 1: ['Awkward
 const MOOD = { w: ['Happy', 0.7], f: ['Smug', 0.6], b: ['Confident', 0.9], h: ['Nervous', 0.4], s: ['Suspicious', 0.6] }, POSE = { w: 'talk', f: 'shrug', b: 'proud', h: 'talk', s: 'smug' };
 
 /** What a contestant would say in their own words, or a general line. */
-const own = (S, id, k, list) => { const o = T.OWN[id]?.[k]; if (o && !S.s.used.includes(id + k) && (k === 'hi' || S.r() < 0.75)) { S.s.used.push(id + k); return Array.isArray(o) ? S.pick(o) : o; } return S.line(list); };
+const own = (S, id, k, list) => { const o = T.OWN[id]?.[k] || (k === 'hi' && S.P[id].line) || null; if (o && !S.s.used.includes(id + k) && (k === 'hi' || S.r() < 0.75)) { S.s.used.push(id + k); return Array.isArray(o) ? S.pick(o) : o; } return S.line(list); };
 const topics = (S, a, kind) => (kind === 'deep' ? T.DEEP : S.r() < 0.55 ? S.P[a].likes.flatMap(l => T.CHAT[l] || []).concat(S.r() < 0.4 ? T.CHAT.any : []) : T.CHAT.any), topic = (S, a, kind) => { const L = topics(S, a, kind); return S.line(L.length ? L : T.CHAT.any); };
 /** The answer that suits somebody best, out of the ones on offer. */
 const suits = (S, id, A) => { const k = S.tone(id, A.map(y => y.s)); return A.find(x => x.s === k) || A[0]; };

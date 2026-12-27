@@ -49,3 +49,6 @@ const sane = (a, b, p) => {
 };
 /** Fill in anything a saved look is missing and mend anything that makes no sense, so old saves and shared codes always load. */
 export function fix(l, base = baseLook(), at = '') { if (l === null || typeof l !== 'object' || Array.isArray(l)) l = {}; const o = {}; for (const k in base) { const a = base[k], p = at + k; o[k] = a && typeof a === 'object' ? fix(l[k], a, p + '.') : sane(a, l[k], p); } return o; }
+const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+/** Lay changes over a look, field by field. */
+export const merge = (a, b) => { const o = { ...a }; for (const k in b) o[k] = isObj(b[k]) && isObj(a[k]) ? merge(a[k], b[k]) : b[k]; return o; };

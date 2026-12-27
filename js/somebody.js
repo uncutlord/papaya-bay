@@ -1,0 +1,24 @@
+// "Surprise me": a brand new person nobody has met, rolled from scratch. The player keeps what they like and changes the rest.
+import { randomLook } from './random.js';
+import { TRAITS, INTERESTS, WINS } from './traits.js';
+
+const NAMES = {
+  f: ['Amara', 'Bea', 'Carys', 'Dalia', 'Elif', 'Freya', 'Giulia', 'Hana', 'Imani', 'Jess', 'Keira', 'Leila', 'Mireya', 'Nadia', 'Orla', 'Priya', 'Rosa', 'Saoirse', 'Tilly', 'Uma', 'Vera', 'Willa', 'Xiomara', 'Yasmin', 'Zofia', 'Aoife', 'Camille', 'Dina', 'Esme', 'Farah', 'Greta', 'Ivy', 'Joana', 'Lucia', 'Maya', 'Noor', 'Paloma', 'Ruby', 'Tamsin', 'Yuki'],
+  m: ['Aaron', 'Bruno', 'Callum', 'Diego', 'Emre', 'Finn', 'Gabriel', 'Hugo', 'Idris', 'Jamal', 'Kwame', 'Leon', 'Marco', 'Nico', 'Omar', 'Pavel', 'Rohan', 'Santi', 'Theo', 'Umar', 'Victor', 'Will', 'Xavi', 'Yusuf', 'Zane', 'Ash', 'Benji', 'Cormac', 'Dante', 'Eddie', 'Felix', 'Kenji', 'Luca', 'Mateo', 'Nate', 'Otis', 'Ravi', 'Sami', 'Tariq', 'Ziggy'],
+  x: ['Alex', 'Blue', 'Charlie', 'Dakota', 'Ellis', 'Frankie', 'Gray', 'Harper', 'Indigo', 'Jules', 'Kai', 'Lane', 'Marlow', 'Nova', 'Ocean', 'Phoenix', 'Quinn', 'River', 'Sage', 'Tate', 'Rowan', 'Wren', 'Skye', 'Remy'],
+};
+const JOBS = ['Lifeguard', 'Pastry chef', 'Dog groomer', 'Tree surgeon', 'Bus driver', 'Florist', 'Magician\'s assistant', 'Barista', 'Paramedic', 'Swimming teacher', 'Tattoo artist', 'Wedding singer', 'Zookeeper', 'Plumber', 'Museum guide', 'Primary teacher', 'Radio producer', 'Cheesemonger', 'Personal trainer', 'Lighthouse keeper', 'Bike courier', 'Set painter', 'Vet nurse', 'Ice cream maker', 'Game designer', 'Tailor', 'Piano tuner', 'Market trader', 'Stunt double', 'Beekeeper', 'Ferry captain', 'Shoe repairer', 'Balloon artist', 'Farmer', 'Dentist', 'Skate coach'];
+const FROM = ['Grew up above a chip shop', 'Is the youngest of six', 'Has moved house eleven times', 'Learned to drive on a tractor', 'Was homeschooled on a boat', 'Won a talent show at nine and never got over it', 'Has worked nights for three years', 'Taught an entire street to dance', 'Left a very sensible office on a Tuesday', 'Has never lived more than a mile from the sea', 'Spent a year fixing up a van', 'Still rings their nan every Sunday'];
+const WHY = ['Came here because a friend filled in the form', 'Says yes to things and thinks later', 'Has been single since a very bad picnic', 'Wants somebody to share the big umbrella with', 'Is tired of people who do not text back', 'Would like a love story that is not a warning', 'Packed for two weeks and hopes for longer', 'Is here for love and the breakfast', 'Has a list of what they want and has lost it', 'Is looking for trouble of the nice kind', 'Believes in signs, mostly road signs', 'Wants to be surprised for once'];
+const LINES = ['Save me a seat.', 'I said what I said.', 'Is that a yes?', 'Trust me, I have a plan.', 'Nobody panic.', 'You will miss me by lunch.', 'I am not late. You are early.', 'Hello, trouble.', 'Tell me everything.', 'I was born ready. Nearly.', 'Do not look at my feet.', 'Easy now.', 'That is so us.', 'Who touched my towel?', 'Watch this.', 'I only bite toast.', 'Big day for me.', 'We move.', 'Say that again, slower.', 'It is giving Tuesday.', 'Somebody hold my drink.', 'I like your shoes.', 'Never better.', 'Let me cook.'];
+const pick = a => a[Math.random() * a.length | 0], some = (a, n) => a.slice().sort(() => Math.random() - 0.5).slice(0, n), r2 = x => Math.round(x * 100) / 100;
+/** Everything about somebody new except their id. taken: names already in the villa. */
+export function somebody(taken = []) {
+  const who = Math.random() < 0.08 ? 'x' : Math.random() < 0.5 ? 'f' : 'm', free = NAMES[who].filter(n => !taken.includes(n)), wild = some(TRAITS.map(t => t[0]), 3);
+  // the look decides its own softness, so roll until it suits
+  let look; for (let i = 0; i < 12; i++) { look = randomLook('all'); if (who === 'x' || (look.face.masc > 0.5) === (who === 'm')) break; }
+  const u = Math.random(), into = who === 'x' ? some(['f', 'm', 'x'], u < 0.5 ? 3 : 2) : u < 0.62 ? [who === 'f' ? 'm' : 'f'] : u < 0.76 ? [who] : u < 0.9 ? ['f', 'm'] : ['f', 'm', 'x'];
+  // three traits stand out, the rest stay near the middle: people should not all feel the same
+  const traits = Object.fromEntries(TRAITS.map(([k]) => [k, r2(wild.includes(k) ? (Math.random() < 0.5 ? 0.04 + Math.random() * 0.2 : 0.78 + Math.random() * 0.2) : 0.3 + Math.random() * 0.42)]));
+  return { name: pick(free.length ? free : NAMES.x), who, age: 21 + (Math.random() * 13 | 0), job: pick(JOBS), bio: `${pick(FROM)}. ${pick(WHY)}.`, line: pick(LINES), traits, into, type: some(WINS.map(w => w[0]), 2), likes: some(INTERESTS, 3 + (Math.random() < 0.5 ? 1 : 0)), voice: r2(who === 'm' ? 0.12 + Math.random() * 0.36 : who === 'f' ? 0.5 + Math.random() * 0.4 : 0.3 + Math.random() * 0.4), look };
+}

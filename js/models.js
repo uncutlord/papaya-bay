@@ -1,7 +1,5 @@
 // The two house models. Every feature, hairstyle and outfit is drawn for these two first, and a new contestant can start from either.
-import { fit } from './looks.js';
-import { merge } from './cast.js';
-import { baseLook } from './looks.js';
+import { fit, merge, baseLook } from './looks.js';
 
 const g = (s, c, x = {}) => ({ s, c, ...x }), look = o => merge(baseLook(), o);
 export const MODELS = {

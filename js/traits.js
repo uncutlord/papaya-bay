@@ -1,0 +1,10 @@
+// What a contestant is made of, besides a face: how they behave, what they like and what they hide.
+export const TRAITS = [['charm', 'Charm'], ['confidence', 'Confidence'], ['honesty', 'Honesty'], ['loyalty', 'Loyalty'], ['kindness', 'Friendliness'], ['humour', 'Humour'], ['jealousy', 'Jealousy'], ['drama', 'Drama']];
+export const INTERESTS = ['Stargazing', 'Surfing', 'Baking', 'Dancing', 'Gaming', 'Vinyl', 'Fashion', 'Plants', 'Gym', 'Books', 'Magic', 'Skating', 'Cooking', 'Hiking', 'Painting', 'Karaoke'];
+/** What wins somebody over, in words. The keys are traits. */
+export const WINS = [['charm', 'Charm'], ['kindness', 'A kind heart'], ['humour', 'A good laugh'], ['confidence', 'Confidence'], ['honesty', 'Honesty'], ['loyalty', 'Loyalty'], ['drama', 'A bit of trouble']];
+const N = (charm, confidence, honesty, loyalty, kindness, humour, jealousy, drama) => ({ charm, confidence, honesty, loyalty, kindness, humour, jealousy, drama });
+/** Starting points for a personality. Every slider still moves freely afterwards. */
+export const NATURES = [['Sweetheart', N(0.55, 0.4, 0.78, 0.86, 0.95, 0.5, 0.32, 0.14)], ['Charmer', N(0.96, 0.9, 0.36, 0.3, 0.55, 0.7, 0.3, 0.45)], ['Troublemaker', N(0.62, 0.86, 0.38, 0.32, 0.24, 0.6, 0.72, 0.96)], ['Joker', N(0.6, 0.72, 0.55, 0.55, 0.65, 0.98, 0.25, 0.4)], ['Shy one', N(0.36, 0.1, 0.72, 0.8, 0.76, 0.42, 0.45, 0.16)], ['Straight talker', N(0.42, 0.8, 0.98, 0.7, 0.45, 0.4, 0.4, 0.5)], ['Hopeless romantic', N(0.66, 0.5, 0.66, 0.94, 0.8, 0.45, 0.7, 0.4)], ['Schemer', N(0.78, 0.76, 0.08, 0.22, 0.3, 0.45, 0.5, 0.82)]];
+/** Ideas for the end of "Nobody knows that Ana...". The second value marks one that could break a heart. */
+export const HUSH = [['cannot swim and is hoping nobody asks'], ['sleeps with a stuffed prawn called Gerald'], ['practises laughing in the mirror'], ['told everybody the dinner was homemade. It was from a tin'], ['has been sending fan mail to their own address'], ['once left a wedding through a window'], ['is only here for the prize', 1], ['made a bet with a friend about falling in love in here', 1], ['still writes to somebody at home every night', 1]];

@@ -50,7 +50,7 @@ export const TABS = [
     { id: 'build', label: 'Build', view: 'body', items: [{ t: 'bodies' }, R('body.height', 'Height'), R('body.build', 'Build'), R('body.shoulders', 'Shoulders'), R('body.waist', 'Waist'), R('body.hips', 'Hips'), R('body.legs', 'Leg length'), R('body.curve', 'Chest')] },
     { id: 'moves', label: 'Movement', view: 'full', items: [{ t: 'moves', path: 'idle', label: 'How they stand' }, { t: 'moves', path: 'walk', label: 'How they walk' }] },
   ] },
-  { id: 'person', label: 'Personality', icon: 'heart', subs: [{ id: 'about', label: 'About them', view: 'body', items: [{ t: 'person' }] }] },
+  { id: 'person', label: 'Personality', icon: 'heart', subs: [{ id: 'about', label: 'Who they are', view: 'body', items: [{ t: 'about' }] }, { id: 'nature', label: 'Nature', view: 'body', items: [{ t: 'nature' }] }, { id: 'love', label: 'Love', view: 'body', items: [{ t: 'love' }] }, { id: 'likes', label: 'Interests', view: 'body', items: [{ t: 'likes' }] }, { id: 'secret', label: 'Secret', view: 'body', items: [{ t: 'secret' }] }] },
   { id: 'feel', label: 'Expressions', icon: 'mask', subs: [{ id: 'emotions', label: 'Emotions', view: 'emote', items: [{ t: 'emotions' }] }, { id: 'rig', label: 'Face controls', view: 'head', items: [{ t: 'rig' }] }] },
 ];
 /** Starting points for a face. They set the bone structure and a few details; everything still moves freely afterwards. */

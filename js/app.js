@@ -7,11 +7,12 @@ import { EffectComposer, Bloom, Vignette, ToneMapping, N8AO, SMAA } from '@react
 import { ToneMappingMode } from 'postprocessing';
 import { PerformanceMonitor } from '@react-three/drei/core/PerformanceMonitor.js';
 import { Sparkles } from '@react-three/drei/core/Sparkles.js';
-import { boot, get, set, save, snapshot } from './store.js';
+import { boot, load, get, set, save, flush, snapshot } from './store.js';
 import { h, useS, useState, useEffect, useRef, Btn, Toast, Logo } from './ui.js';
-import { engine } from './engine.js';
+import { engine, FRONT } from './engine.js';
 import { Creator } from './creator.js';
-import { Home, Villa, TestRoom } from './screens.js';
+import { Villa, TestRoom } from './screens.js';
+import { Home, Games, CastRoom, People } from './front.js';
 import { ShowScreen } from './show.js';
 import { Salon } from './salon.js';
 
@@ -33,7 +34,7 @@ function Effects({ q, island }) {
   kids.push(h(Bloom, { key: 'bloom', mipmapBlur: true, luminanceThreshold: 1.0, luminanceSmoothing: 0.25, intensity: island ? 0.6 : 0.3, radius: 0.7 }), h(ToneMapping, { key: 'tone', mode: ToneMappingMode.NEUTRAL }), h(Vignette, { key: 'vig', offset: 0.3, darkness: island ? 0.42 : 0.22 })); if (q === 'mid') kids.push(h(SMAA, { key: 'aa' })); return h(EffectComposer, { multisampling: q === 'high' ? 4 : 0 }, ...kids);
 }
 function Stage() {
-  const pref = useS(s => s.prefs.quality), calm = useS(s => s.prefs.calm), ready = useS(s => s.ready), island = useS(s => ['villa', 'home', 'show'].includes(s.screen)), night = useS(s => s.screen === 'home' || s.mood === 'evening' || s.mood === 'night'), [auto, setAuto] = useState(small ? 'mid' : 'high'), [fx, setFx] = useState(true), cap = small ? 1.75 : 2, base = Math.min(devicePixelRatio || 1, cap), [res, setRes] = useState(base), q = fx ? level(pref, auto) : 'low', post = q === 'high' || (q === 'mid' && island); // on a phone, the studio screens draw straight to the page: no full-screen passes, just the character
+  const pref = useS(s => s.prefs.quality), calm = useS(s => s.prefs.calm), ready = useS(s => s.ready), island = useS(s => FRONT.has(s.screen) || s.screen === 'villa' || s.screen === 'show'), night = useS(s => FRONT.has(s.screen) || s.mood === 'evening' || s.mood === 'night'), [auto, setAuto] = useState(small ? 'mid' : 'high'), [fx, setFx] = useState(true), cap = small ? 1.75 : 2, base = Math.min(devicePixelRatio || 1, cap), [res, setRes] = useState(base), q = fx ? level(pref, auto) : 'low', post = q === 'high' || (q === 'mid' && island); // on a phone, the studio screens draw straight to the page: no full-screen passes, just the character
   const slower = () => { if (get().prefs.quality !== 'auto') return; if (res > base * 0.72) setRes(r => Math.max(base * 0.7, r * 0.86)); else setAuto(a => LEVELS[Math.max(0, LEVELS.indexOf(a) - 1)]); };
   return h(Canvas, { shadows: true, dpr: pref === 'low' ? Math.min(base, 1.25) : res, camera: { fov: 24, near: 0.1, far: 900, position: [0, 1, 6] }, gl: { antialias: true, powerPreference: 'high-performance', toneMapping: THREE.NeutralToneMapping }, events: undefined, onCreated: ({ gl }) => { if (gl.debug) gl.debug.onShaderError = (x, prog, vs, fs) => { console.error('Shader refused', x.getShaderInfoLog(vs), x.getShaderInfoLog(fs)); queueMicrotask(() => engine.plainLook()); }; }, style: { position: 'absolute', inset: 0 } }, h(PerformanceMonitor, { onDecline: slower, flipflops: 4, bounds: () => [38, 58] }), h(Loop), ready && post && h(Effects, { q, island, key: q }), ready && post && h(Guard, { onBlack: () => { setFx(false); } }), ready && island && night && !calm && h(Sparkles, { count: 60, scale: [30, 3.4, 20], position: [0, 1.6, 2], size: 3, speed: 0.35, opacity: 0.8, color: '#ffe9a8' }));
 }
@@ -41,11 +42,11 @@ function Stage() {
 class Net extends React.Component { constructor(p) { super(p); this.state = {}; } static getDerivedStateFromError(e) { return { e }; } componentDidCatch(e) { console.error(e); } render() { return this.state.e ? h('div', { className: 'oops', role: 'alert' }, h('h2', null, 'The 3D stage stopped'), h('p', null, 'Your contestants are safe. Try again with lighter graphics; most phones that struggle are fine after that.'), h(Btn, { kind: 'main', onClick: () => { set({ prefs: { ...get().prefs, quality: 'low' } }); save(); setTimeout(() => location.reload(), 350); } }, 'Use lighter graphics'), h('details', null, h('summary', null, 'What went wrong'), h('pre', null, String(this.state.e?.message || this.state.e)))) : this.props.children; } }
 const Loading = () => { const p = useS(s => s.progress), n = useS(s => s.note); return h('main', { className: 'load' }, h(Logo), h('div', { className: 'meter', role: 'progressbar', 'aria-valuenow': Math.round(p * 100), 'aria-valuemin': 0, 'aria-valuemax': 100 }, h('i', { style: { width: p * 100 + '%' } })), h('p', null, n || 'Unpacking the sun loungers')); };
 function App() {
-  const screen = useS(s => s.screen), ready = useS(s => s.ready), big = useS(s => s.prefs.bigText), sharp = useS(s => s.prefs.contrast), draft = useS(s => !!s.draft), room = useS(s => !!s.room); useEffect(() => { document.documentElement.classList.toggle('big', big); document.documentElement.classList.toggle('contrast', !!sharp); }, [big, sharp]);
-  const ui = !ready ? h(Loading) : screen === 'create' && draft ? h(Creator) : screen === 'villa' ? h(Villa) : screen === 'test' ? h(TestRoom) : screen === 'hair' && room ? h(Salon) : screen === 'show' ? h(ShowScreen) : h(Home);
+  const screen = useS(s => s.screen), ready = useS(s => s.ready), big = useS(s => s.prefs.bigText), sharp = useS(s => s.prefs.contrast), calm = useS(s => s.prefs.calm), draft = useS(s => !!s.draft), room = useS(s => !!s.room), game = useS(s => !!s.game), some = useS(s => s.people.length > 0); useEffect(() => { for (const [k, v] of [['big', big], ['contrast', sharp], ['calm', calm]]) document.documentElement.classList.toggle(k, !!v); }, [big, sharp, calm]);
+  const ui = !ready ? h(Loading) : screen === 'create' && draft ? h(Creator) : screen === 'villa' ? h(Villa) : screen === 'test' && some ? h(TestRoom) : screen === 'hair' && room ? h(Salon) : screen === 'show' ? h(ShowScreen) : screen === 'games' ? h(Games) : screen === 'cast' && game ? h(CastRoom) : screen === 'people' ? h(People) : h(Home);
   return h(React.Fragment, null, h('div', { className: 'stage', 'aria-hidden': true }, h(Net, null, h(Stage))), h('div', { className: 'ui' }, h(Net, null, ui)), h(Toast));
 }
 function start(hot) {
-  boot(hot); window.__papaya = { engine, get, set }; const root = document.getElementById('app'); document.getElementById('first')?.remove(); createRoot(root).render(h(App)); requestAnimationFrame(() => engine.prepare(small).catch(e => { console.error(e); window.__fail?.(e); })); addEventListener('pagehide', save); window.claude?.hot?.snapshot?.(() => snapshot());
+  boot(hot); window.__papaya = { engine, get, set }; const root = document.getElementById('app'); document.getElementById('first')?.remove(); createRoot(root).render(h(App)); requestAnimationFrame(() => load().catch(e => console.warn(e)).then(() => engine.prepare(small)).catch(e => { console.error(e); window.__fail?.(e); })); addEventListener('pagehide', flush); document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); }); window.claude?.hot?.snapshot?.(() => snapshot());
 }
 if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data ?? null);

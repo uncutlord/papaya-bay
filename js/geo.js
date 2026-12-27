@@ -83,10 +83,12 @@ export class Geo {
     }
     return this;
   }
+  /** Scenery the size of a cup or a bead does with fewer faces than was asked for. People keep every one. */
+  few(r, a, b = 99) { if (this.skinned) return [a, b]; const k = r < 0.025 ? [6, 4] : r < 0.05 ? [8, 5] : r < 0.1 ? [10, 7] : r < 0.2 ? [14, 9] : r < 0.45 ? [20, 12] : [99, 99]; return [Math.min(a, k[0]), Math.min(b, k[1])]; }
   /** Ellipsoid. pow > 2 squares it off. */
   ball(x, y, z, rx, ry = rx, rz = rx, o = {}) {
-    const p = o.pow || 2;
-    return this.surf(o.su || 14, o.sv || 9, (u, v) => {
+    const p = o.pow || 2, [su, sv] = this.few(Math.max(rx, ry, rz), o.su || 14, o.sv || 9);
+    return this.surf(su, sv, (u, v) => {
       const a = u * TAU, b = v * Math.PI; let dx = Math.sin(b) * Math.sin(a), dy = Math.cos(b), dz = Math.sin(b) * Math.cos(a);
       if (p !== 2) { const k = 1 / (Math.abs(dx) ** p + Math.abs(dy) ** p + Math.abs(dz) ** p) ** (1 / p); dx *= k; dy *= k; dz *= k; }
       if (o.flat && dy < 0) dy *= o.flat;
@@ -109,8 +111,10 @@ export class Geo {
   }
   /** Turned shape from a [radius, y] profile. Repeat a point to get a hard edge. */
   lathe(x, y, z, prof, o = {}) {
-    let run = [prof[0]];
-    const flush = () => { if (run.length > 1) this.surf(o.seg || 18, run.length - 1, (u, v) => { const q = run[Math.round(v * (run.length - 1))], a = u * TAU * (o.arc || 1) + (o.a0 || 0); return [x + Math.sin(a) * q[0], y + q[1], z + Math.cos(a) * q[0]]; }, { ...o, wrap: !o.arc }); };
+    const seg = this.few(Math.max(...prof.map(p => p[0])), o.seg || 18)[0];
+    // which side is out follows from the way the whole profile turns: a lid or an inner wall cannot tell on its own
+    let run = [prof[0]], turn = 0; { let r0 = 0, y0 = 0; for (const p of prof) { r0 += p[0] / prof.length; y0 += p[1] / prof.length; } for (let i = 1; i < prof.length; i++) { const a = prof[i - 1], b = prof[i]; turn += (b[1] - a[1]) * ((a[0] + b[0]) / 2 - r0) - (b[0] - a[0]) * ((a[1] + b[1]) / 2 - y0); } }
+    const flush = () => { if (run.length > 1) this.surf(seg, run.length - 1, (u, v) => { const q = run[Math.round(v * (run.length - 1))], a = u * TAU * (o.arc || 1) + (o.a0 || 0); return [x + Math.sin(a) * q[0], y + q[1], z + Math.cos(a) * q[0]]; }, { ...o, wrap: !o.arc, open: true, flip: (turn < 0) !== !!o.flip }); };
     for (let i = 1; i < prof.length; i++) { const a = prof[i - 1], b = prof[i]; if (a[0] === b[0] && a[1] === b[1]) { flush(); run = [b]; } else run.push(b); }
     flush(); return this;
   }
@@ -119,6 +123,7 @@ export class Geo {
   /** Rounded box, centred on x,z and standing on y. */
   box(x, y, z, w, h, d, o = {}) {
     const hx = w / 2, hy = h / 2, hz = d / 2, r = Math.min(o.r ?? 0.03, hx, hy, hz), c = rgb(o.c || '#ffffff'), top = o.top ? rgb(o.top) : c, C = [x, y + hy, z];
+    if (r > 0 && r <= 0.032 && !o.uvs && !o.no && !this.skinned) return this.bevel(C, [hx, hy, hz], r < 0.005 && Math.max(w, h, d) < 1 ? 0 : r, c, top);
     const face = (n, a, b, ha, hb, hn, col) => {
       const ga = r ? [-ha, -ha + r, ha - r, ha] : [-ha, ha], base = this.b.pos.length / 3, gb = r ? [-hb, -hb + r, hb - r, hb] : [-hb, hb], K = ga.length;
       for (const q of gb) for (const p of ga) {
@@ -133,9 +138,18 @@ export class Geo {
     face([0, 1, 0], [1, 0, 0], [0, 0, -1], hx, hz, hy, top); if (!o.no?.includes('Y')) face([0, -1, 0], [1, 0, 0], [0, 0, 1], hx, hz, hy, c);
     return this;
   }
+  /** A box with its edges cut off, for small things: a third of the triangles, and the light still rolls round the corners. */
+  bevel(C, H, r, c, top) {
+    const I = this.b.idx, q = H.map(h => h - r), id = {}, at = (a, s) => (id[a + s.join()] ??= this.vert([0, 1, 2].map(k => C[k] + s[k] * (k === a ? H[k] : q[k])), [0, 1, 2].map(k => (k === a ? s[k] : 0)), a === 1 && s[1] > 0 ? top : c, 0.5 + s[(a + 1) % 3] * 0.5, 0.5 + s[(a + 2) % 3] * 0.5));
+    const quad = (a, b, d, e, s) => (s > 0 ? I.push(a, b, d, a, d, e) : I.push(a, d, b, a, e, d)), P = (k, v, l, w, m, t) => { const s = [0, 0, 0]; s[k] = v; s[l] = w; s[m] = t; return s; };
+    for (let a = 0; a < 3; a++) { const b = (a + 1) % 3, d = (a + 2) % 3; for (const s of [-1, 1]) quad(at(a, P(a, s, b, -1, d, -1)), at(a, P(a, s, b, 1, d, -1)), at(a, P(a, s, b, 1, d, 1)), at(a, P(a, s, b, -1, d, 1)), s); if (r) for (const s of [-1, 1]) for (const t of [-1, 1]) { const lo = P(a, s, b, t, d, -1), hi = P(a, s, b, t, d, 1); quad(at(a, lo), at(b, lo), at(b, hi), at(a, hi), s * t); } }
+    if (r) for (const s of [-1, 1]) for (const t of [-1, 1]) for (const u of [-1, 1]) { const p = [s, t, u]; s * t * u > 0 ? I.push(at(0, p), at(1, p), at(2, p)) : I.push(at(0, p), at(2, p), at(1, p)); }
+    return this;
+  }
   /** Tube along a smooth path. r: number or t => radius; flat squashes the section; w weights fn(t). */
   tube(path, r, o = {}) {
-    const n = o.n || Math.max(2, (path.length - 1) * 4), seg = o.seg || 8, pts = [], fr = [], rf = typeof r === 'function' ? r : () => r, loop = o.loop;
+    let n = o.n || Math.max(2, (path.length - 1) * 4), seg = o.seg || 8; if (!this.skinned) { const R = typeof r === 'function' ? 1 : r; seg = Math.min(seg, R < 0.012 ? 4 : R < 0.02 ? 5 : R < 0.035 ? 6 : 99); if (typeof r !== 'function') { let L = 0; for (let i = 1; i < path.length; i++) L += Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1], path[i][2] - path[i - 1][2]); n = Math.min(n, Math.max(path.length - 1 + (o.loop ? 1 : 0), Math.ceil(L / (0.035 + R * 1.6)))); } }
+    const pts = [], fr = [], rf = typeof r === 'function' ? r : () => r, loop = o.loop;
     for (let i = 0; i <= n; i++) pts.push(o.straight && path.length === 2 ? path[0].map((v, k) => lerp(v, path[1][k], i / n)) : spline(loop ? [...path, path[0]] : path, i / n));
     let up = o.up || [0, 0, 1];
     for (let i = 0; i <= n; i++) {

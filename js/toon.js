@@ -6,6 +6,10 @@ import * as THREE from 'three';
 export const TOON = { uRim: { value: new THREE.Color('#ffdcc4') }, uRimK: { value: 0.3 }, uKey: { value: new THREE.Vector3(0.45, 0.75, 0.6) }, uKeyC: { value: new THREE.Color('#fff6e6') }, uFill: { value: new THREE.Color(0, 0, 0) } };
 /** Safety net: if a graphics chip rejects the painted extras, everything falls back to plain cel shading. */
 export const PLAIN = { on: false };
+/** Lamplight indoors after dark: everything standing in a room of the villa is lit warmly, walls and people alike, at no cost in lamps. */
+export const ROOM = { uRoom: { value: 0 } }, ROOM_GLSL = `uniform float uRoom;
+vec3 pbRoom( vec3 pbVp ) { if ( uRoom <= 0.0 ) return vec3( 0.0 ); vec3 w = cameraPosition - pbVp * mat3( viewMatrix ); float x = abs( w.x ); return vec3( 1.0, 0.77, 0.52 ) * uRoom * smoothstep( -4.4, -7.0, w.z ) * step( -13.02, w.z ) * smoothstep( 0.0, 0.14, w.y ) * step( w.y, 3.04 ) * max( step( x, 14.05 ), step( 16.95, x ) * step( x, 34.05 ) ) * ( 1.14 - 0.17 * w.y ); }
+`;
 let ramp;
 export const tex = (n, fn, repeat) => { const c = document.createElement('canvas'); c.width = c.height = n; fn(c.getContext('2d'), n); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; };
 const S01 = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, RAMPS = {
@@ -23,10 +27,10 @@ export const toonRamp = (kind = 'cloth') => { ramp ??= {}; if (ramp[kind]) retur
 export function toon(o = {}, { gloss = 0, sharp = 24, rim = 1, warm = 0, clear = 0, tones = 'cloth', toe = 1, plum = 0 } = {}) {
   const m = new THREE.MeshToonMaterial({ gradientMap: toonRamp(tones), vertexColors: true, ...o }), own = { uGloss: { value: gloss }, uSharp: { value: sharp }, uRimM: { value: rim }, uWarm: { value: warm }, uClear: { value: clear }, uToe: { value: toe }, uPlum: { value: plum } }; m.userData.u = own;
   m.onBeforeCompile = s => {
-    if (PLAIN.on) return; Object.assign(s.uniforms, TOON, own);
+    if (PLAIN.on) return; Object.assign(s.uniforms, TOON, own, ROOM);
     if (clear) s.vertexShader = 'uniform vec3 uKey; uniform float uClear;\n' + s.vertexShader.replace('#include <shadowmap_vertex>', '#ifdef USE_SHADOWMAP\nworldPosition.xyz += uKey * uClear;\n#endif\n#include <shadowmap_vertex>');
-    s.fragmentShader = 'uniform vec3 uRim, uKeyC, uKey, uFill;\nuniform float uRimK, uGloss, uSharp, uRimM, uWarm, uToe, uPlum;\n' + s.fragmentShader.replace('#include <tonemapping_fragment>', '{ float pbM = max( 0.0, min( gl_FragColor.r, min( gl_FragColor.g, gl_FragColor.b ) ) ); gl_FragColor.rgb += uToe * ( ( pbM < 0.04 ? 0.4 * sqrt( pbM ) : pbM + 0.04 ) - pbM ); }\n#include <tonemapping_fragment>').replace('#include <opaque_fragment>', `vec3 pbV = normalize( vViewPosition ), pbL = normalize( ( viewMatrix * vec4( uKey, 0.0 ) ).xyz ); float pbN = dot( normal, pbL ), pbF = clamp( dot( normal, pbV ), 0.0, 1.0 );
-outgoingLight += uFill * diffuseColor.rgb * ( 0.45 + 0.55 * pbF );
+    s.fragmentShader = ROOM_GLSL + 'uniform vec3 uRim, uKeyC, uKey, uFill;\nuniform float uRimK, uGloss, uSharp, uRimM, uWarm, uToe, uPlum;\n' + s.fragmentShader.replace('#include <tonemapping_fragment>', '{ float pbM = max( 0.0, min( gl_FragColor.r, min( gl_FragColor.g, gl_FragColor.b ) ) ); gl_FragColor.rgb += uToe * ( ( pbM < 0.04 ? 0.4 * sqrt( pbM ) : pbM + 0.04 ) - pbM ); }\n#include <tonemapping_fragment>').replace('#include <opaque_fragment>', `vec3 pbV = normalize( vViewPosition ), pbL = normalize( ( viewMatrix * vec4( uKey, 0.0 ) ).xyz ); float pbN = dot( normal, pbL ), pbF = clamp( dot( normal, pbV ), 0.0, 1.0 );
+outgoingLight += uFill * diffuseColor.rgb * ( 0.45 + 0.55 * pbF ) + pbRoom( vViewPosition ) * diffuseColor.rgb * 0.8;
 outgoingLight += uRim * uRimK * uRimM * smoothstep( 0.66, 0.9, 1.0 - pbF ) * smoothstep( -0.25, 0.4, normal.y + 0.3 * pbN ) * ( 0.2 + diffuseColor.rgb * 0.8 );
 if ( uPlum > 0.0 ) outgoingLight *= mix( vec3( 1.0 ), vec3( 0.66, 0.6, 0.68 ), uPlum * ( 1.0 - smoothstep( -0.13, 0.0, pbN ) ) );
 if ( uWarm > 0.0 ) outgoingLight += diffuseColor.rgb * vec3( 0.12, 0.0, -0.02 ) * uWarm * ( 1.0 - smoothstep( 0.0, 0.09, abs( pbN - 0.05 ) ) );

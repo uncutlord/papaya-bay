@@ -4,6 +4,7 @@ import { SEA } from './land.js';
 import { groundY } from './ground.js';
 import { sfx } from './sound.js';
 import { clamp, lerp } from './geo.js';
+import { PUNCH } from './poses.js';
 
 const TAU = Math.PI * 2, R = (a, b) => a + Math.random() * (b - a), sm = x => { x = clamp(x); return x * x * (3 - 2 * x); }, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), WET = SEA - 0.62;
 /** A round trip through some points, measured in metres. */
@@ -40,6 +41,11 @@ export class Rides {
   }
   /** Is the spot open right now? The boat may be out, or the ball court empty. */
   free(place, s) { return !(s[3] === 'boat' && this.trip); }
+
+  /* ---------- at the gym ---------- */
+  jog_(r) { const b = this.isl.toys.find(p => p.belt); return { tick: dt => { b.run = 0.3; }, off() {} }; }
+  cycle_(r) { const w = this.isl.toys.find(p => p.wheel); return { tick: () => { w.run = 0.3; }, off() {} }; }
+  punch_(r) { const bag = this.isl.toys.find(p => p.bag); let was = [0, 0]; return { tick: () => { const k = r.av.act ? [0, 0] : PUNCH(r.av.t); k.forEach((v, i) => { if (v > 0.9 && was[i] <= 0.9) { bag.v += i ? 1.5 : 0.9; bag.w += i ? 0.35 : -0.3; if (this.close(r, 8)) sfx('pop'); } }); was = k; }, off() {} }; }
 
   /* ---------- on the water park ---------- */
   bounce_(r, s) {

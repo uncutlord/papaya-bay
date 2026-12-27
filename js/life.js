@@ -21,7 +21,7 @@ export const HAUNTS = {
 /** Coral Cove, while the villa is split in two. */
 const COVE = { bonfire: 3, hammocks: 2, beach: 1.4, sandcastle: 1.2, marina: 1 }, COVE_ = new Set([...Object.keys(COVE), 'frame', 'paddle', 'skis', 'cruiser', 'dock']);
 /** What they hold for each thing they do, and what is too busy for a chat. */
-const HOLD = { sip: 'drink', cue: 'cue', dart: 'dart', paddle: 'paddle', read: 'book', gaming: 'pad', photo: 'camera', eat: 'snack', stir: 'spoon', dig: 'spade' }, BUSY = new Set(['sleep', 'yoga', 'lift', 'bounce', 'slide', 'climb', 'balance', 'ski', 'paddle', 'volley', 'photo', 'scope', 'dart']);
+const HOLD = { sip: 'drink', cue: 'cue', dart: 'dart', paddle: 'paddle', read: 'book', gaming: 'pad', photo: 'camera', eat: 'snack', stir: 'spoon', dig: 'spade', lift: 'bells' }, BUSY = new Set(['sleep', 'yoga', 'lift', 'jog', 'cycle', 'punch', 'bounce', 'slide', 'climb', 'balance', 'ski', 'paddle', 'volley', 'photo', 'scope', 'dart']);
 /** Company is nice, a crush is not: how a place pulls with 0, 1, 2... people already there. */
 const PULL = [1, 1.7, 1.9, 1.7, 1.35, 1, 0.75, 0.55];
 const PLAIN = new Set(['idle', 'talk', 'hipsOut', 'crossed', 'wave', 'clap', 'cheer', 'think']);

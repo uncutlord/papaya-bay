@@ -1,7 +1,7 @@
 // Materials, textures, shaders and the four times of day.
 import * as THREE from 'three';
 import { toGeometry } from './avatar.js';
-import { TOON as RIM, PLAIN } from './toon.js';
+import { TOON as RIM, PLAIN, ROOM, ROOM_GLSL } from './toon.js';
 import { rng, TAU, lerp, clamp } from './geo.js';
 import { GRID, heights, SEA } from './land.js';
 
@@ -114,10 +114,12 @@ pbO = instanceMatrix[ 3 ].xyz;
 #endif
 float pbS = smoothstep( 0.1, 6.0, transformed.y ) * 0.16 + uv.x * 0.05 * step( 1.0, transformed.y ); float pbP = pbO.x * 0.35 + pbO.z * 0.27;
 transformed.x += sin( uTime * 1.15 + pbP ) * pbS * 1.1; transformed.z += cos( uTime * 0.95 + pbP ) * pbS * 0.7; transformed.y += sin( uTime * 2.3 + pbP + transformed.x * 2.1 ) * 0.035 * smoothstep( 0.25, 0.9, transformed.y );`); }; m.customProgramCacheKey = () => 'pbWindy' + PLAIN.on; return m; };
+/** Things that can stand indoors take the lamplight of the rooms. */
+const cosy = m => { m.onBeforeCompile = s => { if (PLAIN.on) return; s.uniforms.uRoom = ROOM.uRoom; s.fragmentShader = ROOM_GLSL + s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight += pbRoom( vViewPosition ) * diffuseColor.rgb;\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'pbCosy' + PLAIN.on; return m; };
 const poolFloor = m => { m.onBeforeCompile = s => { if (PLAIN.on) return; s.uniforms.uTime = U.uTime; s.uniforms.uNight = U.uNight; s.uniforms.uSunCol = U.uSunCol; s.vertexShader = 'varying vec3 vPbW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvPbW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;'); s.fragmentShader = 'varying vec3 vPbW;\nuniform float uTime, uNight;\nuniform vec3 uSunCol;\n' + NOISE + CAUSTIC + s.fragmentShader.replace('#include <opaque_fragment>', `float pbUnder = smoothstep( -0.02, -0.25, vPbW.y ); float pbC = pbCaustic( vPbW.xz + vPbW.y * 0.6, uTime ); outgoingLight = mix( outgoingLight, outgoingLight * vec3( 0.55, 0.95, 1.0 ), pbUnder ); outgoingLight += pbC * pbUnder * mix( uSunCol * 0.62, vec3( 0.2, 0.9, 1.0 ) * 0.75, uNight ) + vec3( 0.0, 0.28, 0.36 ) * pbUnder * uNight;\n#include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'pbPool' + PLAIN.on; return m; };
 
 export function makeMaterials() {
-  const T = textures(), std = (o, f = m => m) => f(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.9, ...o }));
+  const T = textures(), std = (o, f = cosy) => f(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.9, ...o }));
   return {
     T, matte: std({ roughness: 0.92 }), plaster: std({ roughness: 0.96 }), stone: std({ roughness: 0.85 }), wood: std({ roughness: 0.66 }), gloss: std({ roughness: 0.3 }), cloth: std({ roughness: 1 }), roof: std({ roughness: 0.88 }), tile: std({ map: T.tile, roughness: 0.72 }), plank: std({ map: T.plank, roughness: 0.62 }), ktile: std({ map: T.ktile, roughness: 0.35 }), sandy: std({ roughness: 1 }), sand: std({ map: T.sand, roughness: 1 }), pool: std({ map: T.mosaic, roughness: 0.4 }, poolFloor),
     leaf: std({ roughness: 0.75 }, windy), mirror: new THREE.MeshBasicMaterial({ map: T.mirror, side: THREE.DoubleSide }), glow: new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }),
@@ -136,7 +138,7 @@ export function instanced(g, M, list, put, opt = {}) {
 }
 /** Blend every light and colour towards a time of day. k = 1 snaps. */
 export function applyMood(L, mood, party = 0) {
-  U.uTop.value.copy(mood.top); U.uMid.value.copy(mood.mid); U.uHor.value.copy(mood.hor); U.uSunCol.value.copy(mood.sun); U.uSun.value.copy(mood.dir).normalize(); U.uNight.value = mood.night; U.uCloud.value = mood.cloud; U.uSea.value.copy(mood.sea); RIM.uRim.value.copy(mood.rim); RIM.uRimK.value = mood.rimK; RIM.uKey.value.copy(mood.dir).normalize(); RIM.uKeyC.value.copy(mood.sun);
+  U.uTop.value.copy(mood.top); U.uMid.value.copy(mood.mid); U.uHor.value.copy(mood.hor); U.uSunCol.value.copy(mood.sun); U.uSun.value.copy(mood.dir).normalize(); U.uNight.value = mood.night; ROOM.uRoom.value = 0.6 * mood.lamp; U.uCloud.value = mood.cloud; U.uSea.value.copy(mood.sea); RIM.uRim.value.copy(mood.rim); RIM.uRimK.value = mood.rimK; RIM.uKey.value.copy(mood.dir).normalize(); RIM.uKeyC.value.copy(mood.sun);
   if (L.sun) { L.sun.color.copy(mood.sun); L.sun.intensity = mood.sunI; } if (L.hemi) { L.hemi.color.copy(mood.sky); L.hemi.groundColor.copy(mood.gnd); L.hemi.intensity = mood.hemi; } if (L.fill) { L.fill.color.copy(mood.fillC); L.fill.intensity = mood.fill; } if (L.glow) L.glow.color.setScalar(mood.glow); if (L.fog) L.fog.color.copy(mood.hor).lerp(mood.mid, 0.35);
 }
 export const liveMood = name => { const m = MOODS[name]; return { sun: Col(m.sun), sunI: m.sunI, dir: V3(...m.dir), sky: Col(m.sky), gnd: Col(m.gnd), hemi: m.hemi, fill: m.fill, fillC: Col(m.fillC), top: Col(m.top), mid: Col(m.mid), hor: Col(m.hor), glow: m.glow, night: m.night, sea: Col(m.sea), rim: Col(m.rim), rimK: m.rimK, lamp: m.lamp, cloud: m.cloud }; };

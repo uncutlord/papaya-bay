@@ -92,7 +92,8 @@ export class Avatar {
   /** Show a mood for a few seconds, then go back to the one before. */
   pass(name, k = 1, sec = 2) { this.X.pass(name, k, sec); return this; }
   hold(kind) {
-    if (this.held === kind) return; this.held = kind; if (this.prop) { this.bones[B.handR].remove(this.prop); this.prop.geometry.dispose(); this.prop = null; } if (!kind) return; const g = new Geo();
+    if (this.held === kind) return; this.held = kind; if (this.prop) { this.bones[B.handR].remove(this.prop); this.prop.geometry.dispose(); this.prop = null; } if (this.twin) { this.bones[B.handL].remove(this.twin); this.twin = null; } if (!kind) return; const g = new Geo();
+    if (kind === 'bells') { g.tube([[0.012, -0.004, -0.07], [0.012, -0.004, 0.07]], 0.01, { straight: true, n: 1, seg: 7, c: '#d9dde4' }); for (const s of [-1, 1]) g.at(0.012, -0.004, s * 0.07, () => g.cyl(0, -0.021, 0, 0.036, 0.036, 0.042, { c: '#ffc52e', seg: 6, e: 0.006 }), 0, 1, Math.PI / 2); }
     if (kind === 'cone') { g.lathe(0, -0.07, 0, [[0.004, 0], [0.034, 0.1], [0, 0.1]], { c: '#e8b06a', seg: 12 }); g.ball(0, 0.052, 0, 0.041, 0.038, 0.041, { c: ['#ffb3c7', '#fff1dc', '#b9e8d0', '#c98a5a'][Math.random() * 4 | 0], su: 12, sv: 9 }); g.ball(0.008, 0.1, 0, 0.03, 0.028, 0.03, { c: '#ffffff', su: 10, sv: 7 }); }
     if (kind === 'paddle') { g.cyl(0, -0.62, 0, 0.012, 0.012, 1.08, { c: '#c08350', seg: 8 }); g.ball(0, -0.7, 0, 0.075, 0.15, 0.014, { c: '#ff5f8f', su: 14, sv: 10 }); g.box(0, 0.45, 0, 0.09, 0.025, 0.025, { c: '#8a5530', r: 0.01 }); }
     if (kind === 'cue') g.tube([[0, 0.34, 0], [0, -0.2, 0], [0, -0.92, 0]], t => 0.015 - 0.008 * t, { n: 8, seg: 8, c: t => (t > 0.97 ? '#7fd0f5' : t < 0.42 ? '#3a2a3e' : '#e8c9a4') });
@@ -107,7 +108,7 @@ export class Avatar {
     if (kind === 'mic') { g.cyl(0, -0.07, 0, 0.011, 0.015, 0.1, { c: '#23242c', seg: 10 }); g.ball(0, 0.048, 0, 0.027, 0.029, 0.027, { c: '#d9dde4', su: 12, sv: 8 }); }
     if (kind === 'conch') g.surf(16, 10, (u, v) => { const a = u * TAU, r = 0.055 * Math.sin(Math.min(1, v * 1.15 + 0.06) * Math.PI * 0.85) * (1 + 0.16 * Math.sin(a * 3 + v * 9)); return [Math.sin(a) * r, v * 0.17 - 0.07, Math.cos(a) * r]; }, { c: (u, v) => (v > 0.6 ? '#ff9fb4' : '#ffe3c9'), wrap: true });
     if (kind === 'lantern') { g.cyl(0, -0.2, 0, 0.04, 0.045, 0.02, { c: '#8a5a3b', seg: 10 }); g.ball(0, -0.13, 0, 0.055, 0.062, 0.055, { c: '#ffb347', su: 12, sv: 8 }); g.cyl(0, -0.075, 0, 0.04, 0.03, 0.02, { c: '#8a5a3b', seg: 10 }); g.tube([[-0.03, -0.055, 0], [0, -0.005, 0], [0.03, -0.055, 0]], 0.004, { n: 8, seg: 5, c: '#8a5a3b' }); }
-    this.prop = new THREE.Mesh(toGeometry(g.buckets.main), mats().gloss); this.prop.castShadow = true; this.prop.position.set(0, -0.06, 0.018); if (UPRIGHT.has(kind)) this.prop.rotation.x = Math.PI / 2; this.bones[B.handR].add(this.prop);
+    this.prop = new THREE.Mesh(toGeometry(g.buckets.main), mats().gloss); this.prop.castShadow = true; this.prop.position.set(0, -0.06, 0.018); if (UPRIGHT.has(kind)) this.prop.rotation.x = Math.PI / 2; this.bones[B.handR].add(this.prop); if (kind === 'bells') { this.twin = new THREE.Mesh(this.prop.geometry, this.prop.material); this.twin.castShadow = true; this.twin.position.copy(this.prop.position); this.bones[B.handL].add(this.twin); }
   }
   dispose() { for (const m of [...Object.values(this.parts), this.mHead, this.prop]) m?.geometry.dispose(); this.mug.dispose(); this.headMat.dispose(); this.bodyMat.dispose(); this.faceTex.dispose(); this.clothTex.dispose(); this.hatTex?.dispose(); this.hatMat?.dispose(); this.skel.dispose?.(); }
   /** World position of the face, for cameras and speech bubbles. */

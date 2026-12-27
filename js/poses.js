@@ -39,6 +39,9 @@ const gait = (s, a, g, run) => {
   s('armL', c * g.arm * K, 0, g.out); s('foreL', -g.el - Math.max(0, -c) * 0.45 * K, 0, 0); s('armR', -c * g.arm * K, 0, -g.out); s('foreR', -g.el - Math.max(0, c) * 0.45 * K, 0, 0); s('handL', 0.1 * c * K, 0, 0); s('handR', -0.1 * c * K, 0, 0); s.fast(run ? 22 : 16);
 };
 
+/** Things that take two hands, and the poses that know what to do with them. Everything else somebody might do turns into simply holding it. */
+export const BIG = new Set(['box', 'flowers', 'bear', 'chocolates', 'towel', 'tote', 'shirt', 'globe', 'phones', 'shades']);
+export const HANDS = new Set(['walk', 'run', 'carry', 'lap', 'offer', 'cherish', 'stash', 'tuck', 'joy', 'cheer']);
 /** Ways of standing around. Every contestant has a favourite. */
 export const IDLES = [
   ['Easy', (s, t) => { breathe(s, t); shift(s, t); arms(s, S(t * 0.9) * 0.05, 0.16, -0.22, -S(t * 0.9) * 0.05, 0.16, -0.22); s('head', 0, S(t * 0.37) * 0.12, S(t * 0.5) * 0.04); }],
@@ -62,7 +65,7 @@ export const WALK_NAMES = WALKS.map(w => w.n), IDLE_NAMES = IDLES.map(i => i[0])
 export const PUNCH = t => [Math.max(beat(t, 2.1, 0.26), beat(t, 2.1, 0.26, 1.68)), beat(t, 2.1, 0.3, 1.2)];
 export const POSES = {
   idle: (s, t, a) => (IDLES[a.look?.idle] || IDLES[0])[1](s, t, a), stand: IDLES[0][1],
-  walk: (s, t, a) => gait(s, a, WALKS[a.walkAs ?? a.look?.walk] || WALKS[0]),
+  walk: (s, t, a) => { gait(s, a, WALKS[a.walkAs ?? a.look?.walk] || WALKS[0]); if (BIG.has(a.held)) s.hand('B', 'chest', [a.grip || 0.075, -0.03, 0.25], { dir: [0, 0.15, 1], palm: [-1, 0, 0], pole: [0.9, -1, 0] }); },
   run: (s, t, a) => { const w = WALKS[a.walkAs ?? a.look?.walk] || WALKS[0]; gait(s, a, { lift: 0.13, w: -0.006, sway: 0.05 + w.sway * 0.3, twist: 0.2, lean: 0.24, bob: 0.02, arm: 1.05, el: 1.45, out: 0.2 + w.out * 0.2, hb: 0.05, toe: 0.06, low: 0.014, sh: 0.08, chin: -0.02 }, 1); },
   // ---- one for each emotion
   happy: (s, t, a) => { const b = A(S(t * 2.6)); breathe(s, t); shift(s, t, 1.5, 1.3, b * 0.01 - 0.01); arms(s, -0.2 + S(t * 2.6) * 0.12, 0.42, -0.95, -0.2 - S(t * 2.6) * 0.12, 0.42, -0.95); s('chest', -0.04, 0, 0); s('head', 0, 0, S(t * 1.3) * 0.08); s.feet([0, b * 0.01, 0, 0.16, b * 0.2]); s.fast(13); },
@@ -152,6 +155,31 @@ export const POSES = {
   climb: (s, t, a) => { const q = a.glide ?? t * 3, n = S(q); s.hand('L', 'chest', [0.13, 0.24 + n * 0.09, 0.2], { dir: [0, 1, 0.4], palm: [0, 0, 1], pole: [1, -0.7, 0] }); s.hand('R', 'chest', [0.13, 0.24 - n * 0.09, 0.2], { dir: [0, 1, 0.4], palm: [0, 0, 1], pole: [1, -0.7, 0] }); s('spine', 0.1, 0, n * 0.08); s('hips', 0.08, 0, -n * 0.08); s('head', -0.3, 0, 0); s.free(); s('legL', -0.75 - n * 0.4, 0, 0.16); s('shinL', 1.1 + n * 0.35, 0, 0); s('legR', -0.75 + n * 0.4, 0, -0.16); s('shinR', 1.1 - n * 0.35, 0, 0); s.hip(0, 0.02, 0); s.fast(14); },
   eat: (s, t, a) => { const m = a.HD.mouthY, k = beat(t, 3.4, 1.5); sitLegs(s, a, 0.1); breathe(s, t); s.hand('R', 'head', [lp(0.17, 0.05, k), lp(-0.34, m - 0.05, k), a.HD.front(0, m) + lp(0.06, 0.05, k)], { dir: [-0.5, 0.5, -0.2 + (1 - k)], palm: [-0.7, 0, -0.6 * k], pole: [1, -0.8, 0] }); s.hand('L', 'chest', [0.12, -0.08, 0.23], { dir: [-0.3, 0, 1], palm: [0, -1, 0], pole: [1, -0.4, 0] }); s('spine', 0.08, 0, 0); s('head', 0.06, S(t * 0.5) * 0.16, 0); },
   read: (s, t, a) => { const k = beat(t, 7, 0.7, 3); sitLegs(s, a, 0.1); breathe(s, t); s.hand('L', 'chest', [0.075, 0.0, 0.225], { dir: [-0.3, 0.7, 0.7], palm: [-0.5, 0.4, -0.8], pole: [1, -0.7, 0] }); s.hand('R', 'chest', [0.075 - k * 0.09, 0.0 + k * 0.03, 0.225], { dir: [-0.3, 0.7, 0.7], palm: [-0.5, 0.4, -0.8], pole: [1, -0.7, 0] }); s('spine', 0.06, 0, 0); s('head', 0.2, S(t * 0.8) * 0.07, 0); },
+  // ---- notes, presents and cameras ----
+  // the notebook lies in the left hand, the pen scratches away in the right, and now and then they look up for the right word
+  write: (s, t, a) => { const w = S(t * 9) * 0.012, l = (t * 0.35 % 1) * 0.05, k = beat(t, 6.5, 1.8, 2.2); sitLegs(s, a, 0.12); breathe(s, t); s.hand('L', 'chest', [0.045, -0.055, 0.225], { dir: [-0.42, 0.42, 0.8], palm: [-0.3, 0.8, -0.5], pole: [1, -0.6, 0] }); s.hand('R', 'chest', [0.052 + w, 0.078 - l * 0.35 * (1 - k) + k * 0.03, 0.232 - l * 0.6 * (1 - k)], { dir: [-0.42, -0.72, 0.6], palm: [-0.85, 0.1, -0.5], pole: [1, -0.5, 0] }); s('spine', 0.13, 0, 0); s('chest', 0.05, 0, 0); s('head', 0.26 - k * 0.42, k * 0.16, k * 0.1); s.fast(20); },
+  jot: (s, t, a) => { const w = S(t * 9) * 0.012, l = (t * 0.35 % 1) * 0.05, k = beat(t, 6.5, 1.8, 2.2); breathe(s, t); shift(s, t, 0.7); s.hand('L', 'chest', [0.045, -0.035, 0.235], { dir: [-0.42, 0.42, 0.8], palm: [-0.3, 0.8, -0.5], pole: [1, -0.6, 0] }); s.hand('R', 'chest', [0.052 + w, 0.098 - l * 0.35 * (1 - k) + k * 0.03, 0.232 - l * 0.6 * (1 - k)], { dir: [-0.42, -0.72, 0.6], palm: [-0.85, 0.1, -0.5], pole: [1, -0.5, 0] }); s('spine', 0.06, 0, 0); s('head', 0.24 - k * 0.42, k * 0.16, k * 0.1); s.feet([0, 0, 0, 0.16, 0], [0.01, 0, 0.04, 0.3, 0]); s.fast(20); },
+  // a sheet of paper in both hands, read twice
+  note: (s, t, a) => { const l = S(t * 1.1) * 0.05; breathe(s, t); shift(s, t, 0.8, 0.6); s.hand('B', 'chest', [(a.grip || 0.075) - 0.012, -0.005 + S(t * 0.9) * 0.006, 0.225], { dir: [-0.22, 0.86, 0.45], palm: [-0.32, 0.3, -0.9], pole: [1, -0.8, 0] }); s('spine', 0.04, 0, 0); s('head', 0.2 + S(t * 0.55) * 0.03, l, 0.03); s.feet([0, 0, 0, 0.1, 0], [0.01, 0, 0.03, 0.26, 0]); },
+  // held out in both hands
+  offer: (s, t, a) => { const k = sm(t * 1.6), b = S(t * 2) * 0.006; breathe(s, t); s.hand('B', 'chest', [a.grip || 0.075, lp(-0.09, -0.035, k) + b, lp(0.18, 0.33, k)], { dir: [0, 0.12, 1], palm: [-1, 0, 0], pole: [0.8, -1, 0] }); s('spine', 0.05 * k, 0, 0); s('head', 0.1 - 0.06 * k, 0, 0.09); s.feet([0, 0, -0.02, 0.1, 0], [0, 0, 0.05, 0.12, 0]); s.fast(12); },
+  // something small, on an open hand
+  hand: (s, t, a) => { const k = sm(t * 1.6), b = S(t * 2) * 0.006; breathe(s, t); s.hand('R', 'chest', [lp(0.12, 0.05, k), lp(-0.08, -0.01, k) + b, lp(0.2, 0.345, k)], { dir: [-0.1, 0.25, 1], palm: [-0.75, 0.55, 0], pole: [1, -0.9, 0] }); s('armL', 0.02, 0, 0.16); s('foreL', -0.4, 0, 0); s('spine', 0.05 * k, -0.08 * k, 0); s('head', 0.08 - 0.05 * k, 0.05, 0.08); s.feet([0, 0, 0.04, 0.12, 0], [0, 0, -0.01, 0.2, 0]); s.fast(12); },
+  // carried in front, in both hands: on their feet, and in their lap
+  carry: (s, t, a) => { breathe(s, t); shift(s, t, 0.8); s.hand('B', 'chest', [a.grip || 0.075, -0.035 + S(t * 1.6) * 0.004, 0.25], { dir: [0, 0.12, 1], palm: [-1, 0, 0], pole: [0.9, -1, 0] }); s('head', 0.03, S(t * 0.5) * 0.12, 0.02); s.feet([0, 0, 0, 0.08, 0], [0.01, 0, 0.02, 0.2, 0]); },
+  lap: (s, t, a) => { sitLegs(s, a, 0.1); breathe(s, t); s.hand('B', 'chest', [a.grip || 0.075, -0.06, 0.215], { dir: [0, 0.2, 1], palm: [-1, 0, 0], pole: [1, -0.6, 0] }); s('spine', 0.05, 0, 0); s('head', 0.08, S(t * 0.5) * 0.12, 0.03); },
+  // kept close
+  cherish: (s, t, a) => { const b = S(t * 1.5); breathe(s, t, 1.4); shift(s, t, 1.5, 0.9); s.hand('B', 'chest', [a.grip || 0.075, -0.02 + b * 0.006, 0.17 * a.F.w + 0.02], { dir: [0, 0.35, 1], palm: [-1, 0, 0], pole: [1, -0.7, 0] }); s('chest', -0.03, S(t * 0.9) * 0.1, 0); s('head', 0.13, S(t * 0.9 - 0.3) * 0.08, 0.13 + b * 0.02); s.feet([0, 0, 0, -0.04, 0], [0, 0, 0, 0.1, 0]); },
+  // a phone at eye height, following whatever is happening
+  film: (s, t, a) => { const y = a.HD.eyeY, p = S(t * 0.55) * 0.05; breathe(s, t); shift(s, t, 0.4); s.hand('R', 'head', [0.075 + p * 0.4, y - 0.1 + S(t * 1.3) * 0.004, a.HD.front(0.05, y) + 0.12], { dir: [-0.25, 1, 0.02], palm: [-0.3, 0, -1], pole: [1, -0.9, 0] }); s.hand('L', 'head', [0.05, y - 0.17, a.HD.front(0.05, y) + 0.1], { dir: [-0.75, 0.6, 0.1], palm: [-0.2, 0.3, -1], pole: [1, -0.9, 0] }); s('spine', 0.02, p, 0); s('head', 0.03, p, 0); s.feet([0.02, 0, 0, 0.16, 0], [0.02, 0, 0.04, 0.24, 0]); },
+  // down low, both hands busy, one look over the shoulder
+  stash: (s, t, a) => { const k = beat(t, 2.6, 0.9, 1.1), w = S(t * 6) * 0.012 * (1 - k); s('hips', 0.5, 0, 0); s('spine', 0.42, k * 0.2, 0); s('chest', 0.16, k * 0.2, 0); s('head', -0.2 - k * 0.12, k * 0.95, 0); s.hand('B', 'chest', [a.grip || 0.075, -0.2 + w, 0.27], { dir: [0, -0.75, 0.75], palm: [-1, 0, 0], pole: [1, -0.1, 0] }); s.hip(0, -0.075, -0.05); s.feet([0.024, 0, 0.05, 0.22, 0], [0.024, 0, -0.05, 0.28, 0.2]); s.fast(14); },
+  // a hand in the letterbox
+  post: (s, t, a) => { const k = beat(t, 4.2, 1.7, 1.2); breathe(s, t); shift(s, t, 0.5); s.hand('R', 'chest', [lp(0.12, 0.02, k), lp(-0.03, 0.085, k), lp(0.18, 0.37, k)], { dir: [-0.1, 0.15 + k * 0.1, 1], palm: [-0.9, 0.1, 0], pole: [1, -0.8, 0] }); s('armL', 0.02, 0, 0.16); s('foreL', -0.4, 0, 0); s('spine', 0.1 * k, 0, 0); s('head', 0.1, 0, -0.1 * k); s.feet([0.01, 0, 0.03, 0.12, 0], [0.01, 0, -0.03, 0.2, 0]); },
+  // kneeling on a bed with both arms under somebody else's pillow, and one look round
+  tuck: (s, t, a) => { const k = beat(t, 2.8, 1.0, 1.3), w = S(t * 7) * 0.016 * (1 - k); s.free(); s('legL', -2.0, 0, 0.34); s('legR', -2.0, 0, -0.34); s('shinL', 2.25, 0, 0); s('shinR', 2.25, 0, 0); s.hip(0, (a.seat ?? 0.5) + 0.2 - a.F.hip, -0.02); s('hips', 0.46, 0, 0); s('spine', 0.36, k * 0.2, 0); s('chest', 0.14, k * 0.25, 0); s('head', -0.3, k * 0.95, 0); s.hand('B', 'chest', [0.09, -0.13 + w, 0.33], { dir: [0, -0.45, 0.9], palm: [0, -1, 0], pole: [1, -0.1, 0] }); s.fast(14); },
+  // torn in two, and in two again
+  tear: (s, t, a) => { const q = t % 1.3 / 1.3, k = S(Math.min(1, q * 1.5) * PI); breathe(s, t); s.hand('L', 'chest', [0.035 + k * 0.09, 0.02 + k * 0.03, 0.24 + k * 0.05], { dir: [-0.6, 0.6, 0.4], palm: [-0.5, 0.2, -0.8], pole: [1, -0.4, 0] }); s.hand('R', 'chest', [0.035 + k * 0.09, 0.02 - k * 0.05, 0.24 - k * 0.05], { dir: [-0.6, 0.6, 0.4], palm: [-0.5, 0.2, -0.8], pole: [1, -0.4, 0] }); s('spine', 0.06, 0, 0); s('head', 0.18, 0, S(t * 9.6) * 0.03); s.feet([0.02, 0, 0, 0.2, 0], [0.02, 0, 0.03, 0.26, 0]); s.fast(20); },
   gaming: (s, t, a) => { const w = S(t * 1.6), j = S(t * 23) * 0.004; sitLegs(s, a, 0.16); s('spine', 0.16, 0, w * 0.12); s('chest', 0.03, w * 0.08, 0); s('head', -0.1, 0, -w * 0.08); s.hand('B', 'chest', [0.055, -0.05 + j, 0.235], { dir: [-0.5, 0.2, 0.9], palm: [-0.4, 0.3, -0.7], pole: [1, -0.7, 0] }); s.fast(18); },
   // ---- villa life
   mirror: (s, t, a) => { const m = a.HD.eyeY; breathe(s, t); shift(s, t, 1, 0.9); s.hand('L', 'head', [0.2, a.HD.chinY + 0.0 + S(t * 3) * 0.012, 0.13], { dir: [-0.3, 1, 0], palm: [-1, 0, -0.2], pole: [1, -0.8, 0.1] }); hipHand(s, 'R', a); s('head', 0, S(t * 0.9) * 0.26, 0.05); s('hips', 0, S(t * 0.9) * 0.16, 0.06); },
@@ -166,7 +194,7 @@ export const POSES = {
 };
 IDLES.forEach(([, f], i) => { POSES['idle' + i] = f; });
 export const DANCES = ['dance0', 'dance1', 'dance2', 'dance3', 'robot'];
-export const SEATED = new Set(['sit', 'sitTalk', 'sitLaugh', 'cuddle', 'lounge', 'sleep', 'ring', 'drive', 'swing', 'whee', 'eat', 'read', 'gaming', 'tumble']);
-const SW = {}; for (const [k, l] of Object.entries({ sitTalk: 'talk flirt shrug wave toast sip point angry shout argue sass awkward recoil annoyed clap', sitLaugh: 'laugh cheer joy excited happy', sit: 'idle listen crossed jealous shy think sulk cry sigh heartbroken betrayed slump yawn smug proud embarrassed nervous facepalm swoon shock' })) for (const n of l.split(' ')) SW[n] = k;
+export const SEATED = new Set(['sit', 'sitTalk', 'sitLaugh', 'cuddle', 'lounge', 'sleep', 'ring', 'drive', 'swing', 'whee', 'eat', 'read', 'gaming', 'tumble', 'write', 'tuck', 'lap']);
+const SW = {}; for (const [k, l] of Object.entries({ sitTalk: 'talk flirt shrug wave toast sip point angry shout argue sass awkward recoil annoyed clap hand', sitLaugh: 'laugh cheer joy excited happy', sit: 'idle listen crossed jealous shy think sulk cry sigh heartbroken betrayed slump yawn smug proud embarrassed nervous facepalm swoon shock', lap: 'carry cherish offer', read: 'note tear', write: 'jot' })) for (const n of l.split(' ')) SW[n] = k;
 /** Which seated version replaces a standing gesture. */
 export const SEAT_SWAP = SW;

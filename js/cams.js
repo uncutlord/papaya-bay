@@ -33,6 +33,9 @@ const CRAFT = new Set(['ski', 'boat']), LAND = [-92, -70, 92, 68];
 /** The layers of WALLS, unpacked the first time they are needed. */
 let layers; const wall = (k, x, z) => { const { nx, nz, c } = WALLS, i = Math.floor((x - WALLS.x) / c), j = Math.floor((z - WALLS.z) / c); if (i < 0 || j < 0 || i >= nx || j >= nz) return 0; layers ??= WALLS.L.map(t => { const o = new Uint8Array(nx * nz), b = atob(t); let at = 0, on = 0; for (let q = 0; q < b.length; ) { let n = 0, s = 0, v; do { v = b.charCodeAt(q++); n |= (v & 127) << s; s += 7; } while (v & 128); if (on) o.fill(1, at, at + n); at += n; on ^= 1; } return o; }); return layers[k][j * nx + i]; };
 
+/** Is there nothing solid between two pairs of eyes? */
+export function sees(ax, ay, az, bx, by, bz) { const d = Math.hypot(bx - ax, bz - az); for (let q = 0.35; q < d - 0.35; q += 0.26) { const t = q / d, X = ax + (bx - ax) * t, Z = az + (bz - az) * t, H = ay + (by - ay) * t - groundY(X, Z), k = H < 0.7 ? -1 : H < 1.6 ? 0 : H < 2.5 ? 1 : H < 3.6 ? 2 : -1; if (H < 0.1 || (k >= 0 && wall(k, X, Z))) return false; } return true; }
+
 export class Cams {
   constructor(e) { this.e = e; this.mode = ''; this.idle = 99; this.off = [0, 0]; this.stick = [0, 0]; this.a = V(); this.b = V(); this.eye = V(); this.rig2 = new Rig(); this.cam2 = new THREE.PerspectiveCamera(); this.seen = new Map(); this.now = 0; this.side = 1; }
   get life() { return this.e.life; }

@@ -8,12 +8,13 @@ import { Expression } from './expression.js';
 import { paintCloth, CLOTH } from './fabric.js';
 import { paintHat } from './hats.js';
 import { EMOTIONS } from './emotions.js';
-import { POSES, WALKS, SEATED, SEAT_SWAP } from './poses.js';
+import { POSES, WALKS, SEATED, SEAT_SWAP, BIG, HANDS } from './poses.js';
 import { solve, plant, qmul, qinv, qrot, qeul, qlerp } from './rig.js';
 import { toon, hairMats } from './toon.js';
 import { HAIR_BONES } from './hair.js';
 import { covers, feelOf } from './hairmix.js';
 import { Geo, clamp, lerp, TAU } from './geo.js';
+import { prop } from './props.js';
 
 /** Geo bucket -> three.js BufferGeometry */
 export function toGeometry(b, skinned) {
@@ -26,8 +27,9 @@ const canvasTex = (n, mip) => { const c = document.createElement('canvas'); c.wi
 /** Lens texture: tinted glass, a soft gradient and two painted glare strokes. */
 const lensTex = base => { const [c, t] = canvasTex(128, 1), g = c.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, `rgba(255,255,255,${base})`); g.addColorStop(1, `rgba(255,255,255,${base * 0.78})`); c.fillStyle = g; c.fillRect(0, 0, 128, 128); c.globalCompositeOperation = 'lighter'; c.strokeStyle = 'rgba(255,255,255,.34)'; c.lineCap = 'round'; for (const [x, w, l] of [[40, 11, 40], [58, 5, 26]]) { c.lineWidth = w; c.beginPath(); c.moveTo(x, 34 + l * 0.75); c.lineTo(x + l * 0.62, 34 - l * 0.1); c.stroke(); } return t; };
 let shared; const mats = () => (shared ??= { ...hairMats(), glass: new THREE.MeshBasicMaterial({ map: lensTex(0.13), vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }), shade: toon({ map: lensTex(0.86), transparent: true, depthWrite: false, side: THREE.DoubleSide }, { gloss: 0.25, sharp: 90 }) });
+/** What everything held in a hand is made of. */
+export const propMat = () => mats().gloss;
 /** Props that stand up in a closed hand. The rest follow the fingers. */
-const UPRIGHT = new Set(['drink', 'cone', 'paddle', 'mic']);
 const J = 17, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), soft = (x, a, b) => { const c = x < 0 ? a : b; return c < 1e-3 ? 0 : c * Math.tanh(x / c); };
 /** Swing limits for each lock of hair: [back-forth min, max, side min, max]. Hair never swings through the face or neck. */
 const LIM = { hF: [-0.4, 0.02, -0.25, 0.25], hFL: [-0.4, 0.05, -0.03, 0.34], hFR: [-0.4, 0.05, -0.34, 0.03], hL: [-0.24, 0.3, -0.02, 0.42], hR: [-0.24, 0.3, -0.42, 0.02], hBL: [-0.02, 0.5, -0.12, 0.34], hB: [-0.02, 0.55, -0.26, 0.26], hBR: [-0.02, 0.5, -0.34, 0.12], hT: [-0.24, 0.24, -0.24, 0.24], t1: [-0.16, 1.15, -0.75, 0.75], t2: [-0.5, 0.9, -0.7, 0.7], u1: [-0.5, 0.9, -0.75, 0.3], u2: [-0.5, 0.9, -0.7, 0.7], earL: [-0.8, 0.8, -0.06, 0.9], earR: [-0.8, 0.8, -0.9, 0.06] };
@@ -91,26 +93,14 @@ export class Avatar {
   wink(side = 'R') { this.X.wink(side); return this; }
   /** Show a mood for a few seconds, then go back to the one before. */
   pass(name, k = 1, sec = 2) { this.X.pass(name, k, sec); return this; }
-  hold(kind) {
-    if (this.held === kind) return; this.held = kind; if (this.prop) { this.bones[B.handR].remove(this.prop); this.prop.geometry.dispose(); this.prop = null; } if (this.twin) { this.bones[B.handL].remove(this.twin); this.twin = null; } if (!kind) return; const g = new Geo();
-    if (kind === 'bells') { g.tube([[0.012, -0.004, -0.07], [0.012, -0.004, 0.07]], 0.01, { straight: true, n: 1, seg: 7, c: '#d9dde4' }); for (const s of [-1, 1]) g.at(0.012, -0.004, s * 0.07, () => g.cyl(0, -0.021, 0, 0.036, 0.036, 0.042, { c: '#ffc52e', seg: 6, e: 0.006 }), 0, 1, Math.PI / 2); }
-    if (kind === 'cone') { g.lathe(0, -0.07, 0, [[0.004, 0], [0.034, 0.1], [0, 0.1]], { c: '#e8b06a', seg: 12 }); g.ball(0, 0.052, 0, 0.041, 0.038, 0.041, { c: ['#ffb3c7', '#fff1dc', '#b9e8d0', '#c98a5a'][Math.random() * 4 | 0], su: 12, sv: 9 }); g.ball(0.008, 0.1, 0, 0.03, 0.028, 0.03, { c: '#ffffff', su: 10, sv: 7 }); }
-    if (kind === 'paddle') { g.cyl(0, -0.62, 0, 0.012, 0.012, 1.08, { c: '#c08350', seg: 8 }); g.ball(0, -0.7, 0, 0.075, 0.15, 0.014, { c: '#ff5f8f', su: 14, sv: 10 }); g.box(0, 0.45, 0, 0.09, 0.025, 0.025, { c: '#8a5530', r: 0.01 }); }
-    if (kind === 'cue') g.tube([[0, 0.34, 0], [0, -0.2, 0], [0, -0.92, 0]], t => 0.015 - 0.008 * t, { n: 8, seg: 8, c: t => (t > 0.97 ? '#7fd0f5' : t < 0.42 ? '#3a2a3e' : '#e8c9a4') });
-    if (kind === 'dart') { g.tube([[0, 0.05, 0], [0, -0.05, 0]], 0.006, { straight: true, n: 2, seg: 6, c: '#c9ccd6' }); for (const [a, b] of [[0.02, 0.003], [0.003, 0.02]]) g.box(0, 0.04, 0, a * 2, 0.03, b * 2, { c: '#f42d67', r: 0.001 }); }
-    if (kind === 'spoon') { g.tube([[0, 0.06, 0], [0, -0.2, 0]], 0.009, { straight: true, n: 2, seg: 6, c: '#c08350' }); g.ball(0, -0.22, 0, 0.026, 0.036, 0.012, { c: '#c08350', su: 10, sv: 7 }); }
-    if (kind === 'spade') { g.tube([[0, 0.05, 0], [0, -0.12, 0]], 0.011, { straight: true, n: 2, seg: 7, c: '#ffc52e' }); g.ball(0, -0.18, 0, 0.045, 0.07, 0.014, { c: '#f42d67', su: 12, sv: 8 }); }
-    if (kind === 'book') { for (const s of [-1, 1]) { g.box(0.014 + 0.008, -0.13, -0.08 + s * 0.072, 0.014, 0.19, 0.138, { c: '#f42d67', r: 0.004 }); g.box(0.03, -0.122, -0.08 + s * 0.068, 0.018, 0.174, 0.124, { c: '#fff6ea', r: 0.004 }); } }
-    if (kind === 'pad') { g.box(0.012, -0.075, -0.06, 0.03, 0.055, 0.12, { c: '#23242c', r: 0.014 }); for (const s of [-1, 1]) g.ball(0.006, -0.035, -0.06 + s * 0.058, 0.02, 0.034, 0.02, { c: '#23242c', su: 10, sv: 7 }); g.ball(0.03, -0.055, -0.03, 0.008, 0.008, 0.008, { c: '#ffc52e', su: 7, sv: 5 }); g.ball(0.03, -0.055, -0.09, 0.008, 0.008, 0.008, { c: '#0aa5a0', su: 7, sv: 5 }); }
-    if (kind === 'camera') { g.box(-0.005, -0.09, -0.085, 0.055, 0.09, 0.15, { c: '#2b2536', r: 0.012 }); g.at(-0.04, -0.045, -0.085, () => g.lathe(0, 0, 0, [[0, 0], [0.034, 0], [0.036, 0.045], [0.028, 0.045], [0, 0.03]], { c: '#7fd0f5', seg: 16 }), 0, 1, 0); g.box(-0.005, 0.0, -0.085, 0.03, 0.02, 0.05, { c: '#c9ccd6', r: 0.005 }); }
-    if (kind === 'snack') { g.tube(Array.from({ length: 12 }, (_, i) => [0.022 + Math.sin(i / 12 * TAU) * 0.024, -0.055 + Math.cos(i / 12 * TAU) * 0.024, 0]), 0.013, { loop: true, n: 22, seg: 7, c: t => (Math.floor(t * 9) % 3 ? '#ff9dba' : '#ffd23f') }); }
-    if (kind === 'drink') { g.lathe(0, -0.03, 0, [[0, 0], [0.024, 0], [0.036, 0.1], [0.036, 0.1], [0.032, 0.098], [0, 0.094]], { c: '#ff8a3d', seg: 14 }); g.tube([[0.008, 0.06, 0], [0.018, 0.14, 0.004], [0.04, 0.155, 0.004]], 0.0045, { n: 6, seg: 5, c: '#ffffff' }); g.ball(-0.032, 0.07, 0, 0.022, 0.022, 0.007, { c: '#ffd23f', su: 9, sv: 6 }); }
-    if (kind === 'mic') { g.cyl(0, -0.07, 0, 0.011, 0.015, 0.1, { c: '#23242c', seg: 10 }); g.ball(0, 0.048, 0, 0.027, 0.029, 0.027, { c: '#d9dde4', su: 12, sv: 8 }); }
-    if (kind === 'conch') g.surf(16, 10, (u, v) => { const a = u * TAU, r = 0.055 * Math.sin(Math.min(1, v * 1.15 + 0.06) * Math.PI * 0.85) * (1 + 0.16 * Math.sin(a * 3 + v * 9)); return [Math.sin(a) * r, v * 0.17 - 0.07, Math.cos(a) * r]; }, { c: (u, v) => (v > 0.6 ? '#ff9fb4' : '#ffe3c9'), wrap: true });
-    if (kind === 'lantern') { g.cyl(0, -0.2, 0, 0.04, 0.045, 0.02, { c: '#8a5a3b', seg: 10 }); g.ball(0, -0.13, 0, 0.055, 0.062, 0.055, { c: '#ffb347', su: 12, sv: 8 }); g.cyl(0, -0.075, 0, 0.04, 0.03, 0.02, { c: '#8a5a3b', seg: 10 }); g.tube([[-0.03, -0.055, 0], [0, -0.005, 0], [0.03, -0.055, 0]], 0.004, { n: 8, seg: 5, c: '#8a5a3b' }); }
-    this.prop = new THREE.Mesh(toGeometry(g.buckets.main), mats().gloss); this.prop.castShadow = true; this.prop.position.set(0, -0.06, 0.018); if (UPRIGHT.has(kind)) this.prop.rotation.x = Math.PI / 2; this.bones[B.handR].add(this.prop); if (kind === 'bells') { this.twin = new THREE.Mesh(this.prop.geometry, this.prop.material); this.twin.castShadow = true; this.twin.position.copy(this.prop.position); this.bones[B.handL].add(this.twin); }
+  /** Beads round the left wrist, or nothing. */
+  band(n) { if (this.bandN === n || (n === null && this.bandN === undefined)) return; this.bandN = n; const b = this.bones[B.handL]; if (this.beads) { b.remove(this.beads); this.beads.geometry.dispose(); this.beads = null; } if (n === null) return; const g = new Geo(), C = ['#f42d67', '#ffc52e', '#0aa5a0', '#7b4fd0', '#ffffff', '#ff9f5a'], R = 0.034; for (let i = 0; i < 13; i++) { const a = i / 13 * TAU; g.ball(Math.cos(a) * R, 0.012, Math.sin(a) * R, 0.0095, 0.0095, 0.0095, { c: C[(i + n) % 6], su: 7, sv: 5 }); } this.beads = new THREE.Mesh(toGeometry(g.buckets.main), mats().gloss); b.add(this.beads); }
+  /** Put something in their hand, or take it away. n: which one of its kind. */
+  hold(kind, n = 0) {
+    const key = kind ? kind + n : null; if (this.heldKey === key) return; this.heldKey = key; this.held = kind; this.heldN = n; for (const [k, b] of [['prop', B.handR], ['twin', B.handL]]) if (this[k]) { this.bones[b].remove(this[k]); this[k].geometry.dispose(); this[k] = null; } const P = kind && prop(kind, n); this.grip = P?.grip || 0.075; if (!P) return; const put = (geo, bone) => { const m = new THREE.Mesh(geo, mats().gloss); m.castShadow = true; m.position.set(0, -0.06, 0.018); if (P.up) m.rotation.x = Math.PI / 2; this.bones[bone].add(m); return m; };
+    this.prop = put(toGeometry(P.right), B.handR); if (kind === 'bells') this.twin = put(this.prop.geometry.clone?.() || toGeometry(P.right), B.handL); else if (P.left) this.twin = put(toGeometry(P.left), B.handL);
   }
-  dispose() { for (const m of [...Object.values(this.parts), this.mHead, this.prop]) m?.geometry.dispose(); this.mug.dispose(); this.headMat.dispose(); this.bodyMat.dispose(); this.faceTex.dispose(); this.clothTex.dispose(); this.hatTex?.dispose(); this.hatMat?.dispose(); this.skel.dispose?.(); }
+  dispose() { for (const m of [...Object.values(this.parts), this.mHead, this.prop, this.twin, this.beads]) m?.geometry.dispose(); this.mug.dispose(); this.headMat.dispose(); this.bodyMat.dispose(); this.faceTex.dispose(); this.clothTex.dispose(); this.hatTex?.dispose(); this.hatMat?.dispose(); this.skel.dispose?.(); }
   /** World position of the face, for cameras and speech bubbles. */
   /** Where their lips are right now. */
   lips(out = new THREE.Vector3()) { const h = this.hw, S = this.F.hs * this.F.scale, y = this.HD.mouthY; if (!h) return this.face(out); const v = qrot(h.q, [0, y * S, (this.HD.front(0, y) + 0.012) * S]); return out.set(h.p[0] + v[0], h.p[1] + v[1], h.p[2] + v[2]).add(this.group.position); }
@@ -121,7 +111,7 @@ export class Avatar {
   }
   update(dt, snap = false) {
     dt = Math.min(dt, 0.1); this.t += dt; const F = this.F, t = this.t, E = EMOTIONS[this.emotion] || EMOTIONS.Neutral, moving = this.speed > 0.04; if (this.fresh) { snap = true; this.fresh = false; }
-    if (this.act && (this.act.t -= dt) <= 0) { this.act = null; this.ease = 0; } let pose = moving ? this.gait(dt) : this.act ? this.act.p : this.pose; if (this.wasMoving !== moving) { this.ease = 0; this.wasMoving = moving; } this.ease = Math.min(1, this.ease + dt * 3.5); if (this.seated && !SEATED.has(pose)) pose = SEAT_SWAP[pose] || 'sit';
+    if (this.act && (this.act.t -= dt) <= 0) { this.act = null; this.ease = 0; } let pose = moving ? this.gait(dt) : this.act ? this.act.p : this.pose; if (this.held && !moving && BIG.has(this.held) && !HANDS.has(pose)) pose = 'carry'; if (this.wasMoving !== moving) { this.ease = 0; this.wasMoving = moving; } this.ease = Math.min(1, this.ease + dt * 3.5); if (this.seated && !SEATED.has(pose)) pose = SEAT_SWAP[pose] || 'sit';
     // ---- body: base pose, with the emotion's pose blended in by its intensity
     let o = solve(POSES[pose], t, this); const ep = E.pose && !moving && !this.act && pose === 'idle' ? E.pose : null; if (ep && this.k > 0.02) { const p = solve(POSES[ep], t, this), k = clamp(this.k * 1.15); o = k > 0.98 ? p : { q: o.q.map((q, i) => qlerp(q, p.q[i], k)), hip: o.hip.map((v, i) => lerp(v, p.hip[i], k)), plant: lerp(o.plant, p.plant, k), rate: lerp(o.rate, p.rate, k), feet: o.feet.map((f, i) => f.map((v, j) => lerp(v, p.feet[i][j], k))), st: o.st.map((v, i) => lerp(v, p.st[i], k)), hold: k > 0.5 ? p.hold : o.hold }; }
     const C = this.cur, ks = snap ? 1 : 1 - Math.exp(-o.rate * lerp(0.6, 1, this.ease) * dt); for (let i = 0; i < J; i++) if (i < 11 || o.plant < 0.99) C[i] = qlerp(C[i], o.q[i], ks); for (let i = 0; i < 3; i++) this.hip[i] += (o.hip[i] - this.hip[i]) * ks; for (let i = 0; i < 2; i++) this.st[i] += (o.st[i] - this.st[i]) * ks; this.pw += (o.plant - this.pw) * ks;

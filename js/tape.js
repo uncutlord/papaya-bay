@@ -28,7 +28,7 @@ export class Tape {
     const e = this.extra, o = i * X, R = L.rides, T = R.trip, B = R.net?.ball.position, S = this.e.stage, h = S?.shelly?.group; e.fill(NaN, o, o + X); if (T) e.set([T.x, T.y, T.z, T.yaw, T.lean || 0, T.pitch || 0], o); if (B) e.set([B.x, B.y, B.z], o + 6); if (L.ring.visible) e.set([L.ring.position.x, L.ring.position.y, L.ring.position.z], o + 9); if (h?.visible) e.set([h.position.x, h.position.y, h.position.z, h.rotation.y], o + 12); this.riders[i] = [...R.skiers, ...R.boards].map(r => r?.p.id || null); const D = S && !S.roam && S.duo; this.talks[i] = L.talks.length ? L.talks.map(t => [t.id, t.a.p.id, t.b.p.id, t.kind, t.who, t.born]) : D?.[1] ? [['s' + S.scene, D[0], D[1], 'deep', S.speaker === D[0], now]] : null; this.n++;
   }
   /** Everything about somebody that changes in steps. */
-  grab(r) { const a = r.av; return { pose: a.pose, seat: a.seat, seated: !!a.seated, act: a.act?.p || null, held: a.held || null, emo: a.emotion, k: Math.round(a.k * 10) / 10, side: a.side, manual: a.manual || null, slot: a.slot, at: r.at, ride: r.ride ? (r.ride.sport ? 2 : 1) : 0 }; }
+  grab(r) { const a = r.av; return { pose: a.pose, seat: a.seat, seated: !!a.seated, act: a.act?.p || null, held: a.held || null, hn: a.heldN || 0, emo: a.emotion, k: Math.round(a.k * 10) / 10, side: a.side, manual: a.manual || null, slot: a.slot, at: r.at, ride: r.ride ? (r.ride.sport ? 2 : 1) : 0 }; }
 
   /* ---------- watching again ---------- */
   /** Stop the world and go back. at: island seconds, or how far back when negative. */
@@ -41,7 +41,7 @@ export class Tape {
   close() {
     if (!this.on) return; this.on = false; const L = this.life, R = L.rides; for (const o of this.live) { const { r, s } = o, a = r.av, g = a.group; g.position.copy(o.pos); g.rotation.set(...o.rot); [a.speed, a.rise, a.open, a.air, a.glide, a.lean, a.hit, a.talking] = o.v; this.wear(a, s); Object.assign(r, o.own); a.act = o.act; a.look3 = o.look; r.off = o.off; g.visible = !o.off; a.fresh = true; } L.talks = this.was.talks; L.now = this.was.now; Object.assign(R, { trip: this.was.trip, skiers: this.was.skiers, boards: this.was.boards }); [L.ring.visible] = this.was.ring; L.ring.position.copy(this.was.ring[1]); this.live = this.was = null; set({ tape: null });
   }
-  wear(a, s) { a.seated = s.seated; a.setPose(s.pose, s.seat); a.hold(s.held); a.feel_(s.emo, s.k); a.side = s.side; a.manual = s.manual; }
+  wear(a, s) { a.seated = s.seated; a.setPose(s.pose, s.seat); a.hold(s.held, s.hn); a.feel_(s.emo, s.k); a.side = s.side; a.manual = s.manual; }
   /** One frame of the replay. speed: 1 is as it happened. */
   step(dt, speed) {
     const was = this.t; if (this.play && !this.held) { this.t = Math.min(this.end, this.t + dt * speed); if (this.t >= this.end - 1e-6) this.play = false; } const L = this.life, t = this.t, lo = Math.max(0, this.n - N); let a = lo, b = this.n - 1; while (b - a > 1) { const m = (a + b) >> 1; this.T[m % N] <= t ? (a = m) : (b = m); } const i = a % N, j = Math.min(this.n - 1, a + 1) % N, k = clamp((t - this.T[i]) / Math.max(1e-6, this.T[j] - this.T[i])), snap = this.jump; this.jump = false; this.at = a; const d = this.play && !this.held ? dt * speed : snap ? 0.05 : 0; this.f = (this.f || 0) + 1; const far = L.list.length > 14;
@@ -61,4 +61,4 @@ export class Tape {
   /** What is being said at this point of the replay: { id, say }. */
   line() { let x = null; for (const m of this.marks) if (m.say && m.t <= this.t && m.t + m.d * 0.96 > this.t) x = m; return x; }
 }
-const KEYS = ['pose', 'seat', 'seated', 'act', 'held', 'emo', 'k', 'side', 'manual', 'slot', 'at', 'ride'];
+const KEYS = ['pose', 'seat', 'seated', 'act', 'held', 'hn', 'emo', 'k', 'side', 'manual', 'slot', 'at', 'ride'];

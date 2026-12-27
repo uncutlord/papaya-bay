@@ -38,6 +38,8 @@ function sheet(kind, seed) {
   const key = kind + seed; if (kept.has(key)) return kept.get(key); const B = blob(rnd(seed + 5)), D = (DRAW[kind] || DRAW.tangle)(rnd(seed + 11)), out = [0, 1, 2].map(f => { const r = rnd(seed * 7 + f * 131 + 3), shake = (P, k) => P.map(p => [p[0] + (r() - 0.5) * k, p[1] + (r() - 0.5) * k]); return [trace(shake(B, 2.4), true), trace(shake(ring(46, 150, 20, 17, 8), 2), true), trace(shake(ring(16, 184, 8, 7.4, 7), 1.2), true), D.map(s => [trace(shake(s.p, kind === 'tangle' ? 1.6 : 2.2).map(([x, y]) => [112 + x * 0.98, 86 + y * 0.98]), s.c, s.k), s.w])]; }); kept.set(key, out); return out;
 }
 export const KINDS = Object.keys(DRAW);
+/** Just the drawing, the way somebody would do it in the corner of a letter. */
+export function Scribble({ kind = 'heart', seed = 1, size = 60, color = 'currentColor' }) { const D = useMemo(() => { const r = rnd(seed * 13 + 7); return (DRAW[kind] || DRAW.heart)(rnd(seed + 3)).map(s => [trace(s.p.map(([x, y]) => [50 + x + (r() - 0.5) * 3, 50 + y + (r() - 0.5) * 3]), s.c, s.k), s.w]); }, [kind, seed]); return h('svg', { className: 'scribble', viewBox: '-4 -6 108 112', width: size, height: size, fill: 'none', stroke: color, strokeWidth: 6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }, D.map(([d, w], i) => h('path', { key: i, d, strokeWidth: w || 6 }))); }
 /** kind: what is drawn on it. open: the drawing appears stroke by stroke. flip: the tail points the other way. */
 export function Bubble({ kind = 'tangle', seed = 1, open, flip, size = 96 }) {
   const F = useMemo(() => sheet(kind, seed % 997), [kind, seed]);

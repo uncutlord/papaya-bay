@@ -32,9 +32,12 @@ export const PLACES = {
   dressing: { name: 'Dressing room', at: [-2.8, 0.8, -9.6], cam: [0, 1.06, 8.2], spots: [[-4.35, -11.35, 3.14, 'sit', 0.5], [-3.1, -11.35, 3.14, 'sit', 0.5], [-1.85, -11.35, 3.14, 'sit', 0.5], [-1.2, -8.3, 1.57, 'mirror'], [-3.4, -8.0, 0.4, 'talk'], [-2.2, -7.6, -0.6, 'hipsOut']] },
   lounge: { name: 'Lounge', at: [2.9, 0.7, -9.2], cam: [0, 1.02, 9], spots: [[1.7, -10.6, 0, 'sit', 0.44], [2.6, -10.6, 0, 'sit', 0.44], [3.5, -10.6, 0, 'sit', 0.44], [4.4, -10.6, 0, 'sit', 0.44], [0.86, -9.4, 1.57, 'sit', 0.44], [5.22, -9.4, -1.57, 'sit', 0.44], [1.4, -7.4, 0.7, 'talk'], [3.2, -7.0, 0, 'dance0'], [4.4, -7.2, -0.6, 'idle'], [5.38, -7.57, -0.62, 'read', 0.5]] },
   kitchen: { name: 'Kitchen', at: [10, 0.9, -9.3], cam: [0, 1.04, 9.6], spots: [[8.4, -7.72, 3.14, 'sit', 0.46], [9.5, -7.72, 3.14, 'sit', 0.46], [10.6, -7.72, 3.14, 'sit', 0.46], [11.7, -7.72, 3.14, 'sit', 0.46], [9.2, -10.9, 3.14, 'stir'], [11.0, -10.3, 0, 'stir'], [12.9, -8.6, -1.2, 'talk'], [7.2, -9.4, 1.2, 'idle']] },
+  mail: { name: 'Letterbox', at: [0.45, 0.85, -3.7], cam: [0.3, 1.2, 5.4], spots: [[0.92, -3.6, Math.PI + 1.14, 'post'], [0.5, -3.14, Math.PI + 0.42, 'post'], [-1.3, -3.4, 0.9, 'idle'], [2.1, -3.2, -0.9, 'talk']] },
   beach: { name: 'Beach', at: [4, -0.3, 12.2], cam: [0.05, 1.05, 11], spots: [[0.4, 11.4, 0.5, 'idle'], [1.6, 12.2, -1.1, 'talk'], [-3.6, 12.4, 0.2, 'hipsOut'], [5.6, 12.6, 0.9, 'sit', 0.09], [7.0, 12.6, -0.9, 'sit', 0.09], [9.9, 11.2, -0.4, 'crossed'], [-1.6, 13.6, 0.1, 'wave'], [3.4, 14.0, 0.2, 'dance1']] },
   dock: { name: 'Dock', at: [-10, 0.2, 20.2], cam: [2.75, 1.22, 7.5], spots: [[-10.72, 20.2, 1.57, 'sit', 0.42], [-9.28, 20.2, -1.57, 'sit', 0.42], [-10.4, 17.4, 0.2, 'idle'], [-9.6, 17.6, -0.3, 'idle']] },
 };
+/** The letterbox. */
+export const POST = [0.15, -3.95, 1];
 export const NAV_ORDER = ['pool', 'sunbeds', 'fire', 'bar', 'kitchen', 'lounge', 'dressing', 'bedroom', 'tub', 'shell', 'gym', 'beach', 'dock'];
 
 export function buildVilla() {
@@ -89,6 +92,15 @@ export function buildVilla() {
   for (const [x, z, s] of [[15.4, 0.4, 0.7], [-15.5, 7.4, 0.6], [6.9, 7.4, 0.5], [-8.1, 7.4, 0.5], [15.4, 7.5, 0.6]]) { bush(x, z, s); round(x, z, 0.45); }
   for (const [x, y, z, w, h, n] of [[-14.1, 2.9, -5.2, 1.6, 0.9, 60], [14.1, 2.9, -5.2, 1.5, 0.9, 55], [6.2, 3.0, -5, 0.8, 0.5, 26], [-5.2, 3.0, -5, 0.8, 0.5, 26], [-0.4, 3.0, -5, 0.7, 0.4, 20], [-3.6, 4.2, -11.7, 1.4, 0.7, 40], [2.0, 4.2, -11.7, 1.4, 0.7, 40], [8, 4.7, -13, 1.8, 0.7, 40], [-8.9, 6.1, -13, 1.6, 0.8, 40]]) for (let i = 0; i < n; i++) { const a = r() * TAU, q = Math.sqrt(r()); blooms.push([x + Math.cos(a) * q * w, y + Math.sin(a) * q * h - Math.abs(Math.cos(a) * q) * 0.45, z + (r() - 0.3) * 0.55, 0.12 + r() * 0.1, r() * TAU, r()]); }
   for (const [x, z, s] of [[-7.8, -3.9, 1.15], [4.9, -3.95, 1.05], [8.4, 7.0, 1.0], [-9.6, 7.1, 1.1]]) { plant(x, 0, z, s, 10); round(x, z, 0.34); contact(x, z, 0.5 * s, 0.5 * s); }
+  /* ---------- the letterbox ---------- */
+  // a papaya on a post, halved, with the seeds showing. The flag and whatever is sticking out of it belong to stuff.js
+  g.at(POST[0], 0, POST[1], () => {
+    U('plaster').cyl(0, 0, 0, 0.36, 0.33, 0.07, { c: C.white, seg: 18 }); U('matte').tube([[0, 0.05, 0], [0.012, 0.36, 0], [0, 0.7, 0]], t => 0.066 - 0.012 * t, { n: 5, seg: 9, c: C.wood });
+    const skin = (u, v) => mix(mix('#ff8a2a', '#ffb52e', smooth(0, 0.55, v)), '#5fae3f', smooth(0.66, 0.98, v)), R = v => 0.31 * Math.sin(Math.PI * Math.min(1, v * 0.97 + 0.03)) ** 0.62 * (1.1 - 0.42 * v); U('gloss').surf(24, 14, (u, v) => { const a = u * TAU, r = R(v); return [Math.sin(a) * r, 0.62 + v * 0.8, Math.cos(a) * r * 0.86 - 0.02]; }, { c: skin, wrap: true });
+    const face = (k, z, y0, y1, c, m) => U(m).surf(20, 6, (u, v) => { const a = u * TAU, y = lerp(y0, y1, 0.5 + 0.5 * Math.cos(a) * v), q = (y - 0.62) / 0.8, w = Math.sqrt(Math.max(0, 1 - (Math.cos(a) * v) ** 2)); return [Math.sin(a) * v * R(clamp(q, 0.04, 0.96)) * k / Math.max(0.35, w) * w, y, z + 0.02 * (1 - v * v)]; }, { c, wrap: true, open: true, flip: true }); face(0.92, 0.215, 0.66, 1.33, '#ffd9a0', 'matte'); face(0.8, 0.224, 0.69, 1.28, '#ff9a4d', 'matte');
+    U('gloss'); for (let i = 0; i < 13; i++) { const a = i / 13 * TAU, x = Math.sin(a) * 0.088, y = 0.9 + Math.cos(a) * 0.13; g.ball(x + Math.sin(i * 7) * 0.012, y + Math.cos(i * 5) * 0.012, 0.25, 0.02, 0.024, 0.014, { c: '#2b2536', su: 8, sv: 6 }); } g.box(0, 1.125, 0.248, 0.25, 0.052, 0.024, { r: 0.01, c: C.white }); g.box(0, 1.138, 0.262, 0.2, 0.024, 0.006, { r: 0.004, c: '#3a2a3a' });
+    U('leaf'); for (let i = 0; i < 5; i++) leafBlade(g, [0, 1.38, -0.02], i / 5 * TAU + 0.3, 0.34, 0.42, 0.09, i % 2 ? '#4fae4a' : '#3a9440'); U('matte').cyl(0, 1.37, -0.02, 0.03, 0.022, 0.07, { c: '#7a5a30', seg: 8 }); U('gloss').ball(0.275, 1.02, 0.0, 0.026, 0.026, 0.026, { c: '#d9dde4', su: 8, sv: 6 });
+  }, POST[2]); solid(POST[0], POST[1], 0.56, 0.56); contact(POST[0], POST[1], 0.66, 0.6);
   solids.push(...S.solids); lamps.push(...S.lamps); return { g, S, solids, lamps, palms, bushes, shades: S.shades };
 }
 

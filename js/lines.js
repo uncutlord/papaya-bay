@@ -128,6 +128,8 @@ export const OPEN = {
     ['{c} will be so cross if I tell you.|Nervous', 'Tell me what?|Excited', 'I have said too much. I have said exactly all of it.|Embarrassed|embarrassed'],
   ],
 };
+/** Before the big things: a quiet word, somewhere with a bit more room. */
+export const ASIDE = { confess: ['Have you got a minute?', 'Can I borrow you?', 'Come with me. Just over there.', 'Can we talk? Not here. There.'], answer: ['About that thing you asked me. Come over here.', 'Walk with me for a second.'], part: ['We need to talk. Over there.', 'Can we go somewhere quieter?'], sorry: ['Can I say something? Over there?', 'Two minutes. Please.'], kiss: ['Come with me.', 'I want to show you something.', 'Over here. Quick.'] };
 /** Somebody asked for time to think. Here is the answer: [how it begins, yes, only friends]. */
 export const ANSWER = [
   [['I have thought about it. I made a chart.|Nervous', 'What did the chart say?|Nervous|nervous'], ['It said yes. The whole chart is just the word yes.|In love|swoon', 'That is the best chart I have ever heard of.|Extremely happy|joy'], ['It said friends. I checked it twice.|Sad', 'Could you check it a third time?|Nervous', 'I did.|Sad|sigh']],

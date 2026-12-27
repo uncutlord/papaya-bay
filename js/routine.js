@@ -1,9 +1,9 @@
 // A day in the life. Everybody gets up when they like, gets dressed, eats, does what they love, goes looking for people, and goes to bed in their own bed.
 // home.js knows how they feel and what they want. This turns it into somewhere to walk, something to say, and somebody storming off across the lawn.
 import { Home } from './home.js';
-import { OPEN, ANSWER, END, HOUR, MUTTER } from './lines.js';
+import { OPEN, ANSWER, END, HOUR, MUTTER, ASIDE } from './lines.js';
 import { TALK, script, fresh, reading } from './overheard.js';
-import { PLACES } from './places.js';
+import { PLACES, MARK } from './places.js';
 import { groundY } from './ground.js';
 import { fit, layer as Y } from './looks.js';
 import { ASLEEP } from './together.js';
@@ -111,9 +111,17 @@ export class Days {
   /** Room for two to stand face to face near them: both marks, or null. */
   square(a, b) { const mx = (a.pos.x + b.pos.x) / 2, mz = (a.pos.z + b.pos.z) / 2, y = groundY(b.pos.x, b.pos.z), yaw = Math.atan2(b.pos.x - a.pos.x, b.pos.z - a.pos.z), who = [a, b]; for (const d of [0, 0.5, 0.9, 1.3, 1.8]) for (let k = 0; k < (d ? 8 : 1); k++) { const t = yaw + k * Math.PI / 4, cx = mx + Math.sin(t) * d, cz = mz + Math.cos(t) * d; for (const o of [0, 0.6, -0.6, 1.2, -1.2, 1.57]) { const X = Math.sin(yaw + o) * 0.47, Z = Math.cos(yaw + o) * 0.47; if (this.floor(cx - X, cz - Z, y, who) && this.floor(cx + X, cz + Z, y, who)) return [[cx - X, cz - Z, yaw + o], [cx + X, cz + Z, yaw + o + Math.PI]]; } } return null; }
 
+  /** Somewhere close with room for two, a good view of them, and nobody in the way: { s: both marks, az: where to watch from, place }, or null. */
+  aside(a, b, kind) {
+    const L = this.life; if (kind === 'kiss' && Math.random() < 0.4 || L.wet(b.pos)) return null; let best = null, bd = 15; for (const k in MARK) { const P = PLACES[k]; if (!P || (P.site && !L.island.has(P.site))) continue; const [x, z, az] = MARK[k], y = groundY(x, z), d = Math.hypot(x - b.pos.x, z - b.pos.z) + Math.abs(y - b.pos.y) * 6; if (d >= bd || L.list.some(q => q !== a && q !== b && !q.off && (Math.hypot(q.pos.x - x, q.pos.z - z) < 1.7 || (q.talk?.az !== undefined && q.at && Math.hypot(q.at.s[0] - x, q.at.s[1] - z) < 1.7)))) continue; const X = Math.cos(az) * 0.48, Z = -Math.sin(az) * 0.48; if (!this.floor(x - X, z - Z, y, [a, b]) || !this.floor(x + X, z + Z, y, [a, b])) continue; best = { s: [[x - X, z - Z, az + 1.05], [x + X, z + Z, az - 1.05]], az, place: k }; bd = d; }
+    if (best && Math.hypot(a.pos.x - best.s[1][0], a.pos.z - best.s[1][1]) + Math.hypot(b.pos.x - best.s[0][0], b.pos.z - best.s[0][1]) < Math.hypot(a.pos.x - best.s[0][0], a.pos.z - best.s[0][1]) + Math.hypot(b.pos.x - best.s[1][0], b.pos.z - best.s[1][1])) best.s.reverse(); return best;
+  }
+
   /* ---------- what is said ---------- */
   /** Lines with somebody to say each one. first: who begins. */
   cue(L, t, first = 'a', c = t.c) { const N = { a: one(t.a.p), b: one(t.b.p), c: one(this.H.P[c]) }; let w = first === 'a'; return L.map(x => { let s = x; if (/^[ab]:/.test(s)) { w = s[0] === 'a'; s = s.slice(2); } const [say, emo, pose] = s.split('|'), o = { say: say.replace(/\{([abc])\}/g, (_, k) => N[k]), emo, pose, who: w }; w = !w; return o; }); }
+  /** What is said on the way to a quieter spot. */
+  lead(kind) { return fresh(ASIDE[kind] || ASIDE.confess); }
   /** How a conversation starts. */
   words(t) {
     const { idea: i, a, b } = t, k = i.kind, m = this.m, P = PLACES[t.a.at?.place]; if (k === 'row') { const why = { steal: 'steal', jealous: 'cheat', cheat: 'cheat', ex: 'cheat', bad: 'bad', game: 'bad', leak: 'leak' }[i.why]; return this.cue(i.irk !== undefined ? TALK.row[i.irk] : why && (i.c || why === 'cheat') ? fresh(OPEN[why].filter(L => i.c || !L.some(s => s.includes('{c}')))) : fresh(TALK.row.filter(L => i.c || !L.some(s => s.includes('{c}')))), t); }

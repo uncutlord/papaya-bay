@@ -1,9 +1,9 @@
 // The people from the first version of the game. New games start empty and the player makes everybody;
 // this file is only fetched to carry on a season that began with these people in it. Everyone is in their twenties or thirties.
 // A person is plain data: who they are, how they behave, and a look.
-import { baseLook, fit, merge } from './looks.js';
+import { baseLook, fit, merge, fix } from './looks.js';
 
-const look = o => merge(baseLook(), o), g = (s, c, x = {}) => ({ s, c, ...x });
+const look = o => fix(merge(baseLook(), o)), g = (s, c, x = {}) => ({ s, c, ...x });
 const T = (charm, honesty, loyalty, drama, confidence, jealousy, kindness, humour) => ({ charm, honesty, loyalty, drama, confidence, jealousy, kindness, humour });
 /** Where each person's bones sit between feminine and masculine, unless their own look says otherwise. */
 const MASC = { m: 0.8, f: 0.14, x: 0.5 };

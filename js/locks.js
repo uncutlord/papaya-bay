@@ -16,6 +16,13 @@ const flat = (az, th) => [th * Math.sin(az * DEG), th * Math.cos(az * DEG)], pol
 export const along = P => t => { if (t <= P[0][0]) return P[0][1]; for (let i = 1; i < P.length; i++) if (t <= P[i][0]) return lerp(P[i - 1][1], P[i][1], smooth(P[i - 1][0], P[i][0], t)); return P[P.length - 1][1]; };
 const rnd = n => { const s = Math.sin(n * 12.9898 + 4.137) * 43758.5453; return s - Math.floor(s); };
 
+/** Which part of the head a lock belongs to, so a haircut can lend its front, its sides or its back to another one. */
+const zone = ({ rows, U, o }) => {
+  if (o.cap || o.scalp || o.fuzz) return 'cap'; if (o.sec === 'crown') return 'top'; if (o.sec === 'back' || o.sec === 'nape') return 'back'; const m = rows.length - 1, k = U.length >> 1, turn = p => Math.abs(Math.atan2(p[0], p[2]) / DEG), a = turn(rows[Math.round(m * 0.6)][k]), tip = rows[m][k], root = rows[0][k];
+  if (o.out && !o.roll) return 'back'; if (o.sec === 'ends') return turn(root) > 112 || (turn(root) > 92 && root[1] < -0.03) ? 'back' : 'side';
+  if (o.sec === 'fringe') return turn(tip) > 40 && tip[1] < -0.1 && a > 36 ? 'side' : 'front'; if (o.sec === 'side') return a > 118 ? 'back' : 'side'; return a < 40 ? 'front' : a < 112 ? 'side' : 'back';
+};
+
 export class Sculptor {
   /** bar: the salon chair (see Groomer in hair.js): head, look, buffers and bones. */
   constructor(bar) {
@@ -24,13 +31,15 @@ export class Sculptor {
     this.K = bar.K || {}; this.Ln = ((h.len ?? 0.5) - 0.5) * 2; this.M = ((h.messy ?? 0.4) - 0.4) / 0.6; this.wave = 1 + 0.9 * (this.K.curl || 0); this.grown = this.Ln || this.K.fringe || this.K.back || this.K.sweep || this.K.part;
   }
   /** The big shape: rows of [down, front, side, back] heights in mm, blended smoothly between. */
-  shape(R) { this.form = (az, th) => { const a = Math.abs(((az + 540) % 360) - 180), at = r => (a < 90 ? lerp(r[1], r[2], smooth(12, 84, a)) : lerp(r[2], r[3], smooth(96, 165, a))); let v; if (th <= R[0][0]) v = at(R[0]); else { v = at(R[R.length - 1]); for (let i = 1; i < R.length; i++) if (th <= R[i][0]) { v = lerp(at(R[i - 1]), at(R[i]), smooth(R[i - 1][0], R[i][0], th)); break; } } return v * this.V * this.bar.swell(az, th); }; return this; }
+  shape(R) { this.form = (az, th) => { const a = Math.abs(((az + 540) % 360) - 180), at = r => (a < 90 ? lerp(r[1], r[2], smooth(12, 84, a)) : lerp(r[2], r[3], smooth(96, 165, a))); let v; if (th <= R[0][0]) v = at(R[0]); else { v = at(R[R.length - 1]); for (let i = 1; i < R.length; i++) if (th <= R[i][0]) { v = lerp(at(R[i - 1]), at(R[i]), smooth(R[i - 1][0], R[i][0], th)); break; } } return v * this.V * this.bar.swell(az, th); }; return this.lay(); }
   /** The big shape as a table: heights in mm at turns A (degrees from the front, both sides alike) for rows [down, height, height, ...], joined by
    *  smooth curves. lumps(turn, down) adds bumps and dips to it. */
   dome(A, R, lumps) {
     const cr = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t), T = R.map(r => r[0]), pick = (X, v) => { let i = 0; while (i < X.length - 2 && v > X[i + 1]) i++; return [i, clamp((v - X[i]) / (X[i + 1] - X[i]))]; }, g = (q, p) => R[clamp(q, 0, R.length - 1)][1 + clamp(p, 0, A.length - 1)];
-    this.form = (az, th) => { const [i, u] = pick(A, Math.abs(((az + 900) % 360) - 180)), [j, v] = pick(T, th), row = q => cr(g(q, i - 1), g(q, i), g(q, i + 1), g(q, i + 2), u); return Math.max(2, cr(row(j - 1), row(j), row(j + 1), row(j + 2), v) + (lumps ? lumps(az, th) : 0)) * this.V * this.bar.swell(az, th); }; return this;
+    this.form = (az, th) => { const [i, u] = pick(A, Math.abs(((az + 900) % 360) - 180)), [j, v] = pick(T, th), row = q => cr(g(q, i - 1), g(q, i), g(q, i + 1), g(q, i + 2), u); return Math.max(2, cr(row(j - 1), row(j), row(j + 1), row(j + 2), v) + (lumps ? lumps(az, th) : 0)) * this.V * this.bar.swell(az, th); }; return this.lay();
   }
+  /** A part lent to another haircut lies on the shape of that haircut, never inside it. */
+  lay() { const host = this.bar.host, part = this.bar.part; if (!host) return this; const own = this.form; this.form = (az, th) => { const a = own(az, th), b = host(az, th) + 2.5; return part === 'front' ? lerp(b, Math.max(a, Math.min(b, a + 12)), smooth(40, 68, th)) : lerp(Math.max(a, b), a, part === 'side' ? smooth(90, 120, th) : smooth(118, 142, th)); }; return this; }
   /** How far the neck stands out past the skull here, in mm: short hair at the nape grows over both. */
   skin(az, th) { if (th < 104 || Math.abs(((az + 900) % 360) - 180) < 80) return 0; const k = Math.round(az) * 1000 + Math.round(th * 2); let v = (this.nk ??= new Map()).get(k); if (v === undefined) { v = 0; for (; v < 70; v += 1.5) { const p = this.HD.scalp(az * DEG, Math.min(th, 165) * DEG, v * MM); if (this.HD.join(p[0], p[1], p[2]) > 0) break; } this.nk.set(k, v); } return v; }
   /** Fringe, sides, back, parting: each has its own slider. They stretch or slide the hair map itself, below the brow line for length and over the crown for the
@@ -111,6 +120,7 @@ export class Sculptor {
   }
   /** Work out how deep every point lies under the outside of the hair, colour it, and write the triangles. */
   finish() {
+    { const { only, skip } = this.bar; this.bar.shape = this.form; if (only || skip) { this.L = this.L.filter(l => { const z = zone(l); return only ? only.has(z) && (z !== 'front' || l.o.sec === 'fringe') : !skip.has(z); }); this.fr = this.L.filter(l => l.o.face && l.TT).map(l => l.rows); } }
     const { h, base, bar, HD } = this, B = bar.B, NA = 72, NY = 56, y0 = -1.0, y1 = 0.42, E = new Float32Array(NA * NY), cell = p => { const a = Math.atan2(p[0], p[2]) / TAU + 0.5; return [a * NA, clamp((p[1] - y0) / (y1 - y0) * NY, 0, NY - 1.01)]; };
     // the outside: the farthest hair in every direction, splatted a little wide so there are no holes
     const reach = p => Math.hypot(p[0], p[2], Math.max(0, p[1]) * 0.9); for (const { rows, o } of this.L) if (!o.scalp) for (const r of rows) for (const p of r) { const [a, y] = cell(p), d = reach(p); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const k = clamp((y | 0) + j, 0, NY - 1) * NA + ((a | 0) + i + NA) % NA; if (d > E[k]) E[k] = d; } }

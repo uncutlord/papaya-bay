@@ -33,7 +33,7 @@ const TALKS = {
   flirt: [[['Flirty', 0.9], ['Shy', 0.8], 'talk', 'heart'], [['Confident', 0.8], ['Happy', 0.8], 'talk', 'spark'], [['Shy', 0.7], ['In love', 0.8], 'talk', 'heart'], [['Flirty', 1], ['Embarrassed', 0.8], 'blowkiss', 'lips']], fun: [[['Happy', 0.9], ['Extremely happy', 0.7], 'talk', 'laugh'], [['Excited', 0.8], ['Happy', 0.8], 'talk', 'note'], [['Extremely happy', 0.9], ['Extremely happy', 0.8], 'laugh', 'laugh']], gossip: [[['Suspicious', 0.7], ['Shocked', 0.8], 'talk', 'shock'], [['Smug', 0.8], ['Confused', 0.7], 'talk', 'what'], [['Sarcastic', 0.8], ['Awkward', 0.7], 'talk', 'dots']], deep: [[['Sad', 0.5], ['Neutral', 1], 'talk', 'dots'], [['Nervous', 0.5], ['Happy', 0.4], 'talk', 'heart']], row: [[['Angry', 0.9], ['Annoyed', 0.9], 'argue', 'anger'], [['Furious', 0.85], ['Betrayed', 0.8], 'argue', 'anger'], [['Annoyed', 1], ['Sarcastic', 0.9], 'talk', 'anger']],
 };
 export class Resident {
-  constructor(p, slot, face, q) { this.p = p; this.av = new Avatar(p.look, slot, { face, q, faceGap: 0.05 }); this.state = 'stay'; this.wait = R(3, 14); this.speed = 0.72 + 0.4 * p.traits.confidence; this.y = 0; this.mood = ['Happy', 0.35]; }
+  constructor(p, slot, face, q, cloth) { this.p = p; this.av = new Avatar(p.look, slot, { face, q, cloth, faceGap: 0.05 }); this.state = 'stay'; this.wait = R(3, 14); this.speed = 0.72 + 0.4 * p.traits.confidence; this.y = 0; this.mood = ['Happy', 0.35]; }
   get pos() { return this.av.group.position; }
   feel(e, k = 0.8) { this.av.feel_(e, k); }
 }
@@ -42,7 +42,7 @@ export class Life {
     this.island = island; this.fx = null; this.mood = 'evening'; this.slot = slot; this.small = small; this.face = small ? 256 : face; this.list = []; this.talks = []; this.chatIn = 2; this.dress = []; this.root = new THREE.Group(); this.near = new THREE.Vector3(); this.rides = new Rides(this); this.n = 0;
     this.ring = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.13, 14, 36), new THREE.MeshStandardMaterial({ color: '#ff7eb6', roughness: 0.35 })); this.ring.rotation.x = -Math.PI / 2; this.ring.castShadow = true; this.ring.visible = false; this.root.add(this.ring);
   }
-  add(p) { const r = new Resident(p, this.slot, this.face, this.small ? 0.45 : 0.75); this.list.push(r); this.root.add(r.av.group); this.place(r); return r; }
+  add(p) { const r = new Resident(p, this.slot, this.face, this.small ? 0.45 : 0.75, this.small ? 512 : 1024); this.list.push(r); this.root.add(r.av.group); this.place(r); return r; }
   /** Only these people are about today. null brings everybody back. */
   cast(ids) { this.only = ids; for (const r of this.list) { const off = !!ids && !ids.includes(r.p.id); if (off && !r.off) { this.end(r); this.unride(r); r.at = null; } else if (!off && r.off) { r.off = false; this.place(r); } r.off = off; r.av.group.visible = !off; } if (!ids) { for (const r of [...this.list]) if (r.extra) { this.unride(r); this.root.remove(r.av.group); r.av.dispose(); this.list.splice(this.list.indexOf(r), 1); } this.camps = null; } }
   show(ids) { for (const id of ids) { const r = this.list.find(x => x.p.id === id); if (r?.off) { r.off = false; r.av.group.visible = true; } } }

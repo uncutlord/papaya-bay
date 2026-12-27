@@ -11,7 +11,7 @@ import { POSES, WALKS, SEATED, SEAT_SWAP } from './poses.js';
 import { solve, plant, qmul, qinv, qrot, qeul, qlerp } from './rig.js';
 import { toon, hairMats } from './toon.js';
 import { HAIR_BONES } from './hair.js';
-import { hairStyle } from './hairstyles.js';
+import { covers, feelOf } from './hairmix.js';
 import { Geo, clamp, lerp, TAU } from './geo.js';
 
 /** Geo bucket -> three.js BufferGeometry */
@@ -40,14 +40,14 @@ export class Avatar {
     this.t = Math.random() * 60; this.phase = Math.random(); this.pose = 'idle'; this.speed = 0; this.seat = 0.42; this.side = 1; this.half = 0.1; this.stance = 0.6; this.wind = 0;
     this.cur = Array.from({ length: J }, () => [0, 0, 0, 1]); this.hip = [0, 0, 0]; this.feet = [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]]; this.pw = 1; this.st = [1, 1]; this.ease = 0;
     this.gaze = [0, 0]; this.gazeT = [0, 0]; this.nextGaze = 1; this.ly = 0; this.lp = 0; this.look3 = null; this.open = 0; this.rise = 0; this.sq = 0; this.sqv = 0; this.lift = 0; this.faceGap = o.faceGap ?? 0; this.since = 9; this.dirty = true; this.visible = true; this.bob = {};
-    this.X = new Expression(); this.R = this.X.out; this.mug = new Face(); this.size = o.face || 512; [this.fc, this.faceTex] = canvasTex(this.size, 1); [this.cc, this.clothTex] = canvasTex(CLOTH, 0);
+    this.X = new Expression(); this.R = this.X.out; this.mug = new Face(); this.size = o.face || 512; [this.fc, this.faceTex] = canvasTex(this.size, 1); [this.cc, this.clothTex] = canvasTex(this.cloth = o.cloth || CLOTH, 1);
     this.headMat = toon({ map: this.faceTex }, { warm: 0.2, clear: 0.2, tones: 'skin' }); this.bodyMat = toon({ map: this.clothTex }); this.sig = {}; this.parts = {}; this.set(look, slot);
   }
   /** Apply a look. Only the parts that changed are rebuilt, so sliders stay quick. */
   set(look, slot = this.slot) {
-    this.look = look; this.slot = slot; const fit = look.fits[slot], S = JSON.stringify, sHead = S([look.face, look.nose, look.body.build, look.body.shoulders, look.body.curve, look.ears, look.eyes.gap, look.eyes.y, look.mouth.y, !!hairStyle(look.hair.style).cover]), sSkin = S([sHead, look.skin, look.ink, look.details, look.hair, look.acc.head.s, look.makeup]), sFig = S([sHead, look.skin, look.hair, look.beard, look.acc, look.body, fit, look.eyes.size, look.brows.y]), sCloth = S(fit), same = this.sig;
+    this.look = look; this.slot = slot; const fit = look.fits[slot], S = JSON.stringify, sHead = S([look.face, look.nose, look.body.build, look.body.shoulders, look.body.curve, look.ears, look.eyes.gap, look.eyes.y, look.mouth.y, covers(look.hair)]), sSkin = S([sHead, look.skin, look.ink, look.details, look.hair, look.acc.head.s, look.makeup]), sFig = S([sHead, look.skin, look.hair, look.beard, look.acc, look.body, fit, look.eyes.size, look.brows.y]), sCloth = S([fit, look.skin]), same = this.sig;
     if (sHead !== same.head) this.HD = makeHead(look, this.q); this.sigHead = sHead; this.HD.look = look;
-    if (sHead !== same.head) this.head(); if (sFig !== same.fig) this.figure(fit); if (sCloth !== same.cloth) { paintCloth(this.cc, fit); this.clothTex.needsUpdate = true; }
+    if (sHead !== same.head) this.head(); if (sFig !== same.fig) this.figure(fit); if (sCloth !== same.cloth) { paintCloth(this.cc, fit, this.cloth, look.skin); this.clothTex.needsUpdate = true; }
     if (sSkin !== same.skin) { paintSkin(this.fc, this.size, look, this.HD, this.fringe); this.faceTex.needsUpdate = true; } this.mug.set(look, this.HD, this.headY); this.sig = { head: sHead, fig: sFig, cloth: sCloth, skin: sSkin }; this.dirty = true; return this;
   }
   figure(fit) {
@@ -60,13 +60,13 @@ export class Avatar {
     // bind matrices come straight from the rest pose, so parts can be swapped at any time
     const inv = this.bones.map((b, i) => new THREE.Matrix4().makeTranslation(-this.rest[i][0], -this.rest[i][1], -this.rest[i][2])), skel = same && this.skel ? this.skel : new THREE.Skeleton(this.bones, inv), sph = new THREE.Sphere(new THREE.Vector3(0, 0.75, 0), 1.5), M = mats(), I4 = new THREE.Matrix4(); if (this.skel !== skel) this.skel?.dispose?.(); this.skel = skel;
     for (const n of same ? BODY_PARTS : [...BODY_PARTS, ...HAIR_PARTS]) { const old = this.parts[n], b = g.buckets[n]; if (old) { this.body.remove(old); old.geometry.dispose(); delete this.parts[n]; } if (!b?.pos.length) continue; const m = new THREE.SkinnedMesh(toGeometry(b, true), n === 'main' ? this.bodyMat : n === 'ties' ? M.gloss : M[n]); m.castShadow = n !== 'glass' && n !== 'shade'; m.receiveShadow = m.castShadow; if (!m.castShadow) m.renderOrder = 3; m.boundingSphere = sph.clone(); m.geometry.boundingSphere = sph.clone(); m.frustumCulled = true; this.body.add(m); m.bind(skel, I4); this.parts[n] = m; }
-    this.tris = Object.values(this.parts).reduce((s, m) => s + m.geometry.index.count / 3, 0); const H = hairStyle(this.look.hair.style); this.feel = FEEL[H?.feel] || FEEL.Short;
+    this.tris = Object.values(this.parts).reduce((s, m) => s + m.geometry.index.count / 3, 0); this.feel = FEEL[feelOf(this.look.hair)] || FEEL.Short;
     // only simulate locks this hairstyle uses
     const used = new Set(); for (const n of ['hair', 'curl', 'locks', 'gloss', 'ties']) { const b = g.buckets[n]; if (b) for (let i = 0; i < b.si.length; i++) if (b.sw[i] > 0.02 && b.si[i] >= B.earL) used.add(BONES[b.si[i]]); } this.locks = [...HAIR_BONES.filter(n => used.has(n)), ...['earL', 'earR'].filter(n => used.has(n))]; if (this.locks.includes('t2') && !this.locks.includes('t1')) this.locks.unshift('t1'); this.bob = {};
     this.height = (F.hc + HD.top * F.hs) * F.scale; this.lift = fit.shoes === 3 ? 0.035 * F.scale : 0; this.fresh = true;
   }
   head() {
-    this.headY = -this.HD.bot * this.HD.hs - 0.038; const { g, morphs } = buildHeadMesh(this.HD, this.headY, !hairStyle(this.look.hair.style).cover), geo = toGeometry(g.buckets.main); if (this.mHead) { this.bones[4].remove(this.mHead); this.mHead.geometry.dispose(); }
+    this.headY = -this.HD.bot * this.HD.hs - 0.038; const { g, morphs } = buildHeadMesh(this.HD, this.headY, !covers(this.look.hair)), geo = toGeometry(g.buckets.main); if (this.mHead) { this.bones[4].remove(this.mHead); this.mHead.geometry.dispose(); }
     geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, this.headY, 0), 0.7); this.mHead = new THREE.Mesh(geo, this.headMat); this.mHead.castShadow = this.mHead.receiveShadow = true; this.bones[4].add(this.mHead, this.mug.mesh); this.M = { P0: geo.attributes.position.array.slice(), N0: geo.attributes.normal.array.slice(), morphs, w: MORPHS.map(() => 0) }; this.tris0 = geo.index.count / 3;
   }
   /** One-shot squash and stretch. */

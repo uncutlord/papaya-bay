@@ -1,13 +1,21 @@
 // The creator's contents, as data. Add a row here to add a control. Grids read their names from the option
 // tables, so new styles appear by themselves.
 import { OPT, SKIN, HAIR_COLORS, EYE_COLORS, FABRIC, MAKEUP, METAL } from './looks.js';
+import { FRONTS, FLANKS, REARS } from './hairmix.js';
+import { TOP_ORDER, BOTTOM_ORDER, ONE_PIECE } from './clothes.js';
 import { HAIR } from './hairstyles.js';
 import { SHAPE_ORDER } from './head.js';
 
 const G = (path, label, names, frame, o = {}) => ({ t: 'grid', path, label, names, frame, ...o }), R = (path, label, o = {}) => ({ t: 'range', path, label, ...o }), C = (path, label, pal, o = {}) => ({ t: 'color', path, label, pal, ...o }), Z = (path, label) => ({ t: 'zone', path, label, pal: HAIR_COLORS });
+/** Cloth colours, and the soft ones real clothes come in. */
+const CLOTH = [...FABRIC, '#e2cdbd', '#cdb894', '#a7a39d', '#eab8b4', '#a9cbee', '#5b7fb0', '#34405e', '#3f7a3a', '#5a3226', '#d9dde4'];
 const LENS = ['#5fb4ff', '#7fe0a0', '#c9a0ff', '#ffb0c8', '#ffd24a', '#ff5f5f', '#d9dde4', '#1d1a22'], FRAME = ['#23242c', '#5b3a24', '#a8713a', '#f5c542', '#d9dde4', '#ffffff', '#f2355b', '#ff7eb6', '#2f6fed', '#12a594', '#6a4be0', '#ff9f1c'];
 /** fits controls apply to the outfit being worn: swim, day or evening. */
 const W = (k, ...r) => 'fits.*.' + k;
+/** One layer of clothes: which piece, then its colours and print once something is worn there. */
+const LAYER = (k, label, names, frame, o = {}) => { const on = f => f[k].s > 0; return [{ t: 'slot' }, G(W(k + '.s'), label, names, frame, { take: 1 }), C(W(k + '.c'), 'Colour', o.pal || CLOTH, { when: on }), C(W(k + '.c2'), 'Second colour', o.pal || CLOTH, { when: on }), ...(o.print === false ? [] : [G(W(k + '.p'), 'Pattern', OPT.pattern, frame, { when: on })])]; };
+/** A part of the hair taken from another cut, with its own colour. */
+const PART = (k, label, L) => [G('hair.' + k + '.s', label, L.map(x => x[1]), k === 'rear' ? 'back' : 'hair', { vals: L.map(x => x[0]) }), C('hair.' + k + '.c', label + ' colour', HAIR_COLORS, { clear: 'Same as the hair', when: (f, l) => !!l.hair[k].s })];
 /** The hair in sections: each of these changes its own part and leaves the rest alone. */
 export const CUT = [['len', 'Overall length'], ['vol', 'Overall volume'], ['fringe', 'Fringe length'], ['sweep', 'Fringe direction'], ['crown', 'Crown height'], ['side', 'Sides'], ['wide', 'Width'], ['back', 'Back length'], ['part', 'Parting'], ['curl', 'Curl'], ['messy', 'Messiness']];
 export const TABS = [
@@ -21,6 +29,7 @@ export const TABS = [
   ] },
   { id: 'hair', label: 'Hair', icon: 'hair', subs: [
     { id: 'style', label: 'Style', view: 'hair', items: [{ t: 'salon' }, G('hair.style', 'Hairstyle', HAIR.map(h => h.name), 'hair', { hair: 1 })] },
+    { id: 'mix', label: 'Layers', view: 'hair', items: [{ t: 'note', text: 'Take the front, the sides or the back from another haircut, then pin extra pieces on top. Every part can have a colour of its own.' }, ...PART('front', 'Front', FRONTS), ...PART('sides', 'Sides', FLANKS), ...PART('rear', 'Back', REARS), { t: 'pieces' }] },
     { id: 'colour', label: 'Colour', view: 'hair', items: [C('hair.color', 'Main colour', HAIR_COLORS), Z('hair.roots', 'Roots'), Z('hair.tips', 'Tips'), Z('hair.high', 'Highlights'), Z('hair.streak', 'Streaks'), Z('hair.half', 'Second colour, one side')] },
     { id: 'cut', label: 'Cut', view: 'hair', items: CUT.map(([k, n]) => R('hair.' + k, n)) },
     { id: 'beard', label: 'Beard', view: 'jaw', items: [G('beard.style', 'Facial hair', OPT.beard, 'jaw'), R('beard.len', 'Beard length'), R('details.stubble', 'Stubble'), C('beard.color', 'Beard colour', HAIR_COLORS, { auto: 'Match hair' })] },
@@ -42,9 +51,16 @@ export const TABS = [
     { id: 'neck', label: 'Neck', view: 'neck', items: [G('acc.neck.s', 'Necklaces and scarves', OPT.neck, 'neck'), C('acc.neck.c', 'Colour', [...METAL, ...FABRIC.slice(2, 14)])] },
   ] },
   { id: 'clothes', label: 'Clothes', icon: 'shirt', subs: [
-    { id: 'top', label: 'Tops', view: 'body', items: [{ t: 'slot' }, G(W('top'), 'Top', OPT.top, 'top'), C(W('tc'), 'Colour', FABRIC), C(W('tc2'), 'Second colour', FABRIC), G(W('tp'), 'Pattern', OPT.pattern, 'top'), { t: 'number', path: W('num'), label: 'Jersey number', when: l => l.top === 14 }] },
-    { id: 'bottom', label: 'Bottoms', view: 'legs', items: [{ t: 'slot' }, { t: 'note', text: 'This outfit is one piece, so there is nothing to wear below it.', when: l => [6, 11, 12, 18, 19].includes(l.top) }, G(W('bot'), 'Bottoms', OPT.bottom, 'bottom'), C(W('bc'), 'Colour', FABRIC), C(W('bc2'), 'Second colour', FABRIC), G(W('bp'), 'Pattern', OPT.pattern, 'bottom')] },
-    { id: 'shoes', label: 'Shoes', view: 'feet', items: [{ t: 'slot' }, G(W('shoes'), 'Shoes', OPT.shoes, 'shoes'), C(W('sc'), 'Colour', FABRIC)] },
+    { id: 'layers', label: 'Outfit', view: 'body', items: [{ t: 'slot' }, { t: 'stack' }, { t: 'outfits' }] },
+    { id: 'top', label: 'Tops', view: 'body', items: [{ t: 'slot' }, G(W('top'), 'Top', OPT.top, 'top', { order: TOP_ORDER }), G(W('tuck'), 'How it is worn', OPT.tuck, 'waist', { when: f => !ONE_PIECE.has(f.top) && ![2, 4, 5, 7, 9, 10, 17].includes(f.top) }), C(W('tc'), 'Colour', CLOTH), C(W('tc2'), 'Second colour', CLOTH), G(W('tp'), 'Pattern', OPT.pattern, 'top'), { t: 'number', path: W('num'), label: 'Jersey number', when: l => l.top === 14 }] },
+    { id: 'mid', label: 'Over it', view: 'body', items: LAYER('mid', 'Worn over the top', OPT.mid, 'top') },
+    { id: 'out', label: 'Jackets', view: 'body', items: LAYER('out', 'Jackets and coats', OPT.out, 'coat') },
+    { id: 'bottom', label: 'Bottoms', view: 'legs', items: [{ t: 'slot' }, { t: 'note', text: 'This outfit is one piece, so there is nothing to wear below it.', when: l => ONE_PIECE.has(l.top) }, G(W('bot'), 'Bottoms', OPT.bottom, 'bottom', { order: BOTTOM_ORDER }), C(W('bc'), 'Colour', CLOTH), C(W('bc2'), 'Second colour', CLOTH), G(W('bp'), 'Pattern', OPT.pattern, 'bottom')] },
+    { id: 'legs', label: 'Socks', view: 'legs', items: LAYER('legs', 'Socks and tights', OPT.socks, 'socks') },
+    { id: 'shoes', label: 'Shoes', view: 'feet', items: [{ t: 'slot' }, G(W('shoes'), 'Shoes', OPT.shoes, 'shoes'), C(W('sc'), 'Colour', CLOTH), C(W('sc2'), 'Second colour', CLOTH, { clear: 'None', when: f => f.shoes > 1 }), G(W('sp'), 'Pattern', OPT.pattern, 'shoes', { when: f => ![0, 1, 3, 6].includes(f.shoes) })] },
+    { id: 'wrap', label: 'Scarves', view: 'body', items: LAYER('neck', 'Round the neck', OPT.wrap, 'scarf') },
+    { id: 'belt', label: 'Belts', view: 'body', items: LAYER('belt', 'Belts', OPT.belt, 'waist', { print: false }) },
+    { id: 'bag', label: 'Bags', view: 'rear', items: LAYER('bag', 'Bags and wings', OPT.bag, 'bag', { print: false }) },
   ] },
   { id: 'body', label: 'Body', icon: 'body', subs: [
     { id: 'build', label: 'Build', view: 'body', items: [{ t: 'bodies' }, R('body.height', 'Height'), R('body.build', 'Build'), R('body.shoulders', 'Shoulders'), R('body.waist', 'Waist'), R('body.hips', 'Hips'), R('body.legs', 'Leg length'), R('body.curve', 'Chest')] },
@@ -58,4 +74,4 @@ export const FACES = [['Masculine', { face: { masc: 0.85, jaw: 0.6, sharp: 0.72,
 /** Starting points for a body. Every slider still moves freely afterwards. */
 export const BODIES = [['Masculine', { height: 0.6, build: 0.48, shoulders: 0.76, waist: 0.52, hips: 0.38, legs: 0.5, curve: 0.1 }], ['Feminine', { height: 0.46, build: 0.36, shoulders: 0.36, waist: 0.38, hips: 0.66, legs: 0.52, curve: 0.55 }], ['In between', { height: 0.5, build: 0.4, shoulders: 0.5, waist: 0.48, hips: 0.5, legs: 0.5, curve: 0.25 }], ['Slim', { height: 0.6, build: 0.14, shoulders: 0.44, waist: 0.32, hips: 0.38, legs: 0.62, curve: 0.2 }], ['Sturdy', { height: 0.52, build: 0.86, shoulders: 0.78, waist: 0.78, hips: 0.62, legs: 0.42, curve: 0.3 }], ['Curvy', { height: 0.42, build: 0.62, shoulders: 0.46, waist: 0.5, hips: 0.95, legs: 0.44, curve: 0.85 }], ['Athletic', { height: 0.64, build: 0.58, shoulders: 0.88, waist: 0.34, hips: 0.46, legs: 0.62, curve: 0.25 }], ['Petite', { height: 0.1, build: 0.28, shoulders: 0.32, waist: 0.4, hips: 0.5, legs: 0.36, curve: 0.35 }], ['Tall', { height: 0.98, build: 0.36, shoulders: 0.56, waist: 0.44, hips: 0.44, legs: 0.92, curve: 0.2 }]];
 /** Every option with a name, flattened for search. */
-export const INDEX = TABS.flatMap(t => t.subs.flatMap(s => s.items.filter(i => i.t === 'grid').flatMap(i => i.names.map((n, k) => ({ tab: t.id, sub: s.id, item: i, name: n, i: k, value: i.hair ? HAIR[k].id : k, words: `${n} ${i.label} ${s.label} ${i.hair ? HAIR[k].tags + ' ' + HAIR[k].group : ''}`.toLowerCase() })))).filter(x => x.name !== 'None'));
+export const INDEX = TABS.flatMap(t => t.subs.flatMap(s => s.items.filter(i => i.t === 'grid').flatMap(i => (i.order || i.names.map((_, k) => k)).map(k => [i.names[k], k]).map(([n, k]) => ({ tab: t.id, sub: s.id, item: i, name: n, i: k, value: i.hair ? HAIR[k].id : i.vals ? i.vals[k] : k, words: `${n} ${i.label} ${s.label} ${i.hair ? HAIR[k].tags + ' ' + HAIR[k].group : ''}`.toLowerCase() })))).filter(x => x.name !== 'None' && x.value !== ''));

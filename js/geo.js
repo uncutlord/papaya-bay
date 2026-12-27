@@ -93,10 +93,11 @@ export class Geo {
       return [x + dx * rx, y + dy * ry, z + dz * rz];
     }, { ...o, wrap: true });
   }
-  /** Stack of horizontal rings: [{y,x,z,rx,rz,w,c,sq}]. The workhorse for bodies, clothes, pots, lamps. */
+  /** Stack of horizontal rings: [{y,x,z,rx,rz,w,c,sq}]. The workhorse for bodies, clothes, pots, lamps. turn: where a ring starts, 0 the front, 0.5 the back.
+   *  side: 1 or -1 keeps a ring on its own side of the middle, so two trouser legs meet in a seam instead of running through each other. */
   tower(rings, o = {}) {
     const n = rings.length - 1, seg = o.seg || 16;
-    const put = (u, v) => { const r = rings[Math.round(v * n)], a = (u + 0.5) * TAU, s = Math.sin(a), c = Math.cos(a), q = r.sq || 0, k = q ? 1 / (Math.abs(s) ** (2 + q) + Math.abs(c) ** (2 + q)) ** (1 / (2 + q)) : 1; const rz = r.rz ?? r.rx; return [(r.x || 0) + s * r.rx * k, r.y + (r.dy ? r.dy(a) : 0), (r.z || 0) + c * rz * k * (r.bulge && c > 0 ? 1 + r.bulge * c : 1)]; };
+    const put = (u, v) => { const r = rings[Math.round(v * n)], a = (u + (o.turn ?? 0.5)) * TAU, s = Math.sin(a), c = Math.cos(a), q = r.sq || 0, k = q ? 1 / (Math.abs(s) ** (2 + q) + Math.abs(c) ** (2 + q)) ** (1 / (2 + q)) : 1; const rz = r.rz ?? r.rx, X = (r.x || 0) + s * r.rx * k; return [r.side ? r.side * Math.max(r.side * X, r.near ?? 0.0012) : X, r.y + (r.dy ? r.dy(a) : 0), (r.z || 0) + c * rz * k * (r.bulge && c > 0 ? 1 + r.bulge * c : 1)]; };
     const at = v => rings[Math.round(v * n)];
     this.surf(seg, n, put, { c: (u, v, p) => (typeof at(v).c === 'function' ? at(v).c(u, p) : at(v).c) || o.c || '#ffffff', w: (u, v, p) => (typeof at(v).w === 'function' ? at(v).w(u, p) : at(v).w), uv: o.uv ? (u, v, p) => o.uv(u, at(v).v ?? v, p) : undefined, wrap: true, flip: o.flip });
     for (const [on, j] of [[o.cap0, 0], [o.cap1, n]]) if (on) {

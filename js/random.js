@@ -1,5 +1,7 @@
 // Dice with taste: random contestants that look designed. Each part can be rolled on its own.
-import { SKIN, HAIR_COLORS, EYE_COLORS, METAL, baseLook, fit, fix } from './looks.js';
+import { SKIN, HAIR_COLORS, EYE_COLORS, METAL, baseLook, fix } from './looks.js';
+import { dresser } from './outfits.js';
+import { FRONTS, REARS } from './hairmix.js';
 import { HAIR } from './hairstyles.js';
 import { IDLES, WALKS } from './poses.js';
 import { lerp, clamp } from './geo.js';
@@ -24,6 +26,10 @@ export function randomLook(part = 'all', from = null, r = Math.random) {
   if (on('hair')) {
     const fits = HAIR.filter(h => h.id !== 'bald' && (si > 6 && si < 13 ? TEXTURED.has(h.group) || odds(0.4) : h.group !== 'Locs' || odds(0.25)) && (m ? !LONG.has(h.group) && !HERS.has(h.id) || odds(0.16) : h.group !== 'Short' || odds(0.25))), pool = fits.length ? fits : HAIR.slice(1), h = pick(pool), bold = odds(0.16), dye = odds(0.24), c = HAIR_COLORS[bold ? 12 + Math.floor(r() * 14) : pick(NATURAL(si))], z = (p, c2) => ({ c: c2 || pick(HAIR_COLORS), a: odds(p) ? R(0.3, 0.9) : 0 });
     L.hair = { style: h.id, color: c, len: G(0.5, 0.22), vol: G(0.52, 0.24), messy: G(0.42, 0.25), fringe: G(0.5, 0.14), sweep: G(0.5, 0.2), crown: G(0.5, 0.18), side: G(0.5, 0.16), wide: 0.5, back: G(0.5, 0.18), part: G(0.5, 0.14), curl: G(0.5, 0.2), roots: { c: '#15100f', a: bold && odds(0.5) ? R(0.2, 0.6) : 0 }, tips: z(dye ? 0.5 : 0.05), high: z(dye ? 0.4 : 0.12, HAIR_COLORS[Math.min(8, NATURAL(si)[0] + 4)]), streak: z(dye ? 0.35 : 0.04), half: { c: pick(HAIR_COLORS), a: h.split || (dye && odds(0.12)) ? 0.5 : 0 } };
+    // some people mix two cuts or pin something on, now and then in another colour
+    const textured = TEXTURED.has(h.group), other = () => (bold && odds(0.6) ? pick(HAIR_COLORS.slice(12)) : dye && odds(0.4) ? pick(HAIR_COLORS) : null), add = L => ({ s: pick(L), c: other(), size: G(0.5, 0.2), y: G(0.5, 0.12) });
+    if (!textured && odds(0.26)) L.hair.front = { s: pick(FRONTS.slice(1, 19))[0], c: other() }; if (!textured && f && odds(0.14)) L.hair.rear = { s: pick(REARS.slice(1, 14))[0], c: other() };
+    if (odds(f ? 0.34 : 0.12)) L.hair.add1 = add(f ? (textured ? [2, 21, 1, 4, 18, 17] : [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 13, 14, 15, 18, 19, 20, 22]) : [15, 16, 11, 12, 20, 4, 24]); if (L.hair.add1 && odds(0.2)) L.hair.add2 = add([13, 15, 17, 20, 12]);
   }
   if (on('makeup')) {
     const glam = part === 'makeup' ? 0.9 : f ? 0.8 : 0.1, bold = odds(0.35), warm = ['#b5654a', '#d3a07c', '#a8553c', '#7a1230'], pop = ['#ff7eb6', '#7b3fd0', '#25b7a5', '#2f55e0', '#ffb330', '#e2335f'], c1 = pick(bold ? pop : warm), c2 = pick(bold ? pop : ['#5b2a1f', '#7a1230', '#7d3b2c']); const y = odds(glam);
@@ -36,8 +42,7 @@ export function randomLook(part = 'all', from = null, r = Math.random) {
   }
   if (on('body')) L.body = { height: G(0.5, 0.3), build: G(m ? 0.48 : 0.38, 0.28), shoulders: G(m ? 0.66 : 0.4, 0.22), waist: G(0.5, 0.24), hips: G(f ? 0.62 : 0.42, 0.22), legs: G(0.5, 0.25), curve: G(f ? 0.55 : 0.15, 0.2) };
   if (on('clothes')) {
-    const P = pick(PALETTES), Q = pick(PALETTES), N = pick(PALETTES), pt = p => (odds(p) ? 1 + Math.floor(r() * 15) : 0), pc = a => pick(a);
-    L.fits = { swim: f ? pick([fit(4, P[0], pt(0.4), 2, P[0], pt(0.4), 0, '#8a5a3b', { tc2: P[1], bc2: P[1] }), fit(6, P[0], pt(0.5), 0, P[0], 0, 0, '#8a5a3b', { tc2: P[1] }), fit(4, P[0], pt(0.4), 7, P[2], pt(0.5), 1, '#8a5a3b', { tc2: P[1], bc2: P[1] })]) : fit(5, '#ffffff', 0, pick([0, 1, 1]), P[0], pt(0.7), pick([0, 0, 6]), P[3], { bc2: P[1] }), day: fit(pc(f ? [0, 1, 2, 7, 9, 10, 11, 13, 14, 16, 17, 19] : [0, 0, 1, 3, 7, 13, 14, 16, 19, 20]), Q[0], pt(0.4), pc(f ? [0, 3, 5, 6, 8, 9, 10, 11] : [0, 5, 6, 8, 9]), odds(0.5) ? '#26346e' : Q[3], pt(0.15), pc([1, 2, 2, 4, 6, 7]), odds(0.4) ? '#ffffff' : Q[2], { tc2: Q[1], bc2: Q[1], num: 1 + Math.floor(r() * 98) }), night: fit(pc(f ? [8, 9, 10, 11, 12, 12, 17, 18, 15] : [3, 3, 8, 13, 15, 15, 20]), N[0], pt(0.35), pc(f ? [3, 4, 6, 11] : [5, 6, 6]), odds(0.5) ? N[3] : '#23242c', 0, pc(f ? [3, 4, 5] : [4, 5, 5]), N[3], { tc2: N[1], bc2: N[1] }) };
+    L.fits = { swim: dresser('swim', pick(PALETTES), f, r), day: dresser('day', pick(PALETTES), f, r), night: dresser('night', pick(PALETTES), f, r) };
   }
   if (all) { L.idle = Math.floor(r() * IDLES.length); L.walk = Math.floor(r() * WALKS.length); }
   return fix(L);

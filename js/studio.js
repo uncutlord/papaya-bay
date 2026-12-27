@@ -59,10 +59,13 @@ export class Rig {
   slide(dx, dy, h, lim) { const m = this.need / h, c = Math.cos(this.b.az), s = Math.sin(this.b.az), q = dy * m / Math.max(0.45, Math.cos(this.b.pol)); this.b.x = clamp(this.b.x - dx * m * c - q * s, lim[0], lim[2]); this.b.z = clamp(this.b.z + dx * m * s - q * c, lim[1], lim[3]); }
   /** rect: free area in pixels {x, y, w, h} of a W by H canvas. */
   update(dt, cam, W, H, rect) {
-    const A = this.a, B = this.b, k = 1 - Math.exp(-dt * this.rate); if (!this.held) { this.va *= Math.exp(-dt * 4); if (Math.abs(this.va) > 1e-4) B.az += this.va * dt * 24; } const gap = this.fly ? Math.hypot(B.x - A.x, B.z - A.z) : 0; this.up = (this.up ?? 0) + (clamp((gap - 7) * 0.62, 0, 42) - (this.up ?? 0)) * (1 - Math.exp(-dt * 3.4)); for (const n in B) A[n] += (B[n] - A[n]) * k; this.z = (this.z ?? 1) + (this.zoom - (this.z ?? 1)) * k;
+    const A = this.a, B = this.b, k = 1 - Math.exp(-dt * this.rate); if (!this.held) { this.va *= Math.exp(-dt * 4); if (Math.abs(this.va) > 1e-4) B.az += this.va * dt * 24; } const gap = this.fly ? Math.hypot(B.x - A.x, B.z - A.z) : 0; this.up = (this.up ?? 0) + (clamp((gap - 7) * 0.62, 0, 42) - (this.up ?? 0)) * (1 - Math.exp(-dt * 3.4)); for (const n in B) { if (Number.isNaN(B[n])) B[n] = A[n]; if (Number.isNaN(A[n] ?? 0)) A[n] = B[n]; A[n] = (A[n] ?? B[n]) + (B[n] - (A[n] ?? B[n])) * k; } this.z = (this.z ?? 1) + (this.zoom - (this.z ?? 1)) * k;
     const t = Math.tan(this.fov * Math.PI / 360), need = (this.need = Math.max(A.h, (A.w || A.h * 0.72) * rect.h / rect.w) * this.z + this.up), pol = lerp(A.pol, Math.min(A.pol, 0.6), clamp(this.up / 26)), d = need / 2 / t * (H / rect.h); cam.fov = this.fov; cam.aspect = W / H; cam.near = Math.max(0.05, d * 0.04); cam.far = this.far || 60; const s = Math.sin(pol); cam.position.set(A.x + Math.sin(A.az) * s * d, A.y + Math.cos(pol) * d, A.z + Math.cos(A.az) * s * d); if (this.floor !== undefined) cam.position.y = Math.max(cam.position.y, this.floor); cam.lookAt(A.x, A.y, A.z); cam.updateProjectionMatrix();
     // slide the picture so the subject sits in the middle of the free area
-    const sx = (rect.x + rect.w / 2) / W * 2 - 1, sy = 1 - (rect.y + rect.h / 2) / H * 2, e = cam.projectionMatrix.elements; e[8] = -sx; e[9] = -sy; cam.projectionMatrixInverse?.copy(cam.projectionMatrix).invert(); this.sx = sx; this.sy = sy; this.d = d; return d;
+    this.centre(cam, W, H, rect); this.d = d; return d;
   }
+  centre(cam, W, H, rect) { const sx = (rect.x + rect.w / 2) / W * 2 - 1, sy = 1 - (rect.y + rect.h / 2) / H * 2, e = cam.projectionMatrix.elements; e[8] = -sx; e[9] = -sy; cam.projectionMatrixInverse?.copy(cam.projectionMatrix).invert(); this.sx = sx; this.sy = sy; }
+  /** Be somewhere and look somewhere: a pair of eyes instead of a crane. */
+  stand(cam, W, H, rect, x, y, z, yaw, pitch, fov) { const c = Math.cos(pitch); cam.fov = fov; cam.aspect = W / H; cam.near = 0.06; cam.far = this.far || 60; cam.position.set(x, y, z); cam.lookAt(x + Math.sin(yaw) * c, y + Math.sin(pitch), z + Math.cos(yaw) * c); cam.updateProjectionMatrix(); this.centre(cam, W, H, rect); this.d = 9; this.up = 0; }
 }
 export { mix, shade, toon };

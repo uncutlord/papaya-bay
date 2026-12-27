@@ -16,6 +16,8 @@ import { Home, Games, CastRoom, People } from './front.js';
 import { ShowScreen } from './show.js';
 import { Salon } from './salon.js';
 import { MapView } from './mapview.js';
+import { listenTo } from './moments.js';
+import { show } from './director.js';
 
 const touch = matchMedia('(pointer:coarse)').matches, small = touch || Math.min(innerWidth, innerHeight) < 620;
 const LEVELS = ['low', 'mid', 'high'];
@@ -39,15 +41,21 @@ function Stage() {
   const slower = () => { if (get().prefs.quality !== 'auto') return; if (res > base * 0.72) setRes(r => Math.max(base * 0.7, r * 0.86)); else setAuto(a => LEVELS[Math.max(0, LEVELS.indexOf(a) - 1)]); };
   return h(Canvas, { shadows: true, dpr: pref === 'low' ? Math.min(base, 1.25) : res, camera: { fov: 24, near: 0.1, far: 900, position: [0, 1, 6] }, gl: { antialias: true, powerPreference: 'high-performance', toneMapping: THREE.NeutralToneMapping }, events: undefined, onCreated: ({ gl }) => { if (gl.debug) gl.debug.onShaderError = (x, prog, vs, fs) => { console.error('Shader refused', x.getShaderInfoLog(vs), x.getShaderInfoLog(fs)); queueMicrotask(() => engine.plainLook()); }; }, style: { position: 'absolute', inset: 0 } }, h(PerformanceMonitor, { onDecline: slower, flipflops: 4, bounds: () => [38, 58] }), h(Loop), ready && post && h(Effects, { q, island, key: q }), ready && post && h(Guard, { onBlack: () => { setFx(false); } }), ready && island && night && !calm && h(Sparkles, { count: 60, scale: [30, 3.4, 20], position: [0, 1.6, 2], size: 3, speed: 0.35, opacity: 0.8, color: '#ffe9a8' }));
 }
-/** Keeps a crash in one place, and says what to do about it. */
-class Net extends React.Component { constructor(p) { super(p); this.state = {}; } static getDerivedStateFromError(e) { return { e }; } componentDidCatch(e) { console.error(e); } render() { return this.state.e ? h('div', { className: 'oops', role: 'alert' }, h('h2', null, 'The 3D stage stopped'), h('p', null, 'Your contestants are safe. Try again with lighter graphics; most phones that struggle are fine after that.'), h(Btn, { kind: 'main', onClick: () => { set({ prefs: { ...get().prefs, quality: 'low' } }); save(); setTimeout(() => location.reload(), 350); } }, 'Use lighter graphics'), h('details', null, h('summary', null, 'What went wrong'), h('pre', null, String(this.state.e?.message || this.state.e)))) : this.props.children; } }
+/** What to do when the 3D stops. Lies over everything, because without a stage there is nothing to play. */
+function Oops({ e }) {
+  const none = /webgl/i.test(String(e?.message || e)), lighter = () => { set({ prefs: { ...get().prefs, quality: 'low' } }); save(); setTimeout(() => location.reload(), 350); };
+  return h('div', { className: 'oops', role: 'alert' }, h('h2', null, none ? 'This browser cannot show 3D' : 'The 3D stage stopped'), h('p', null, none ? 'Papaya Bay is drawn with WebGL 2, which is missing or switched off here. Your contestants are safe. Try another browser, or turn on hardware acceleration in this one.' : 'Your contestants are safe. Try again with lighter graphics; most phones that struggle are fine after that.'), h(Btn, { kind: 'main', onClick: none ? () => location.reload() : lighter }, none ? 'Try again' : 'Use lighter graphics'), h('details', null, h('summary', null, 'What went wrong'), h('pre', null, String(e?.message || e))));
+}
+/** Keeps a crash in one place. up: hand it over instead of showing it here. */
+class Net extends React.Component { constructor(p) { super(p); this.state = {}; } static getDerivedStateFromError(e) { return { e }; } componentDidCatch(e) { console.error(e); this.props.up?.(e); } render() { return this.state.e ? (this.props.up ? null : h(Oops, { e: this.state.e })) : this.props.children; } }
 const Loading = () => { const p = useS(s => s.progress), n = useS(s => s.note); return h('main', { className: 'load' }, h(Logo), h('div', { className: 'meter', role: 'progressbar', 'aria-valuenow': Math.round(p * 100), 'aria-valuemin': 0, 'aria-valuemax': 100 }, h('i', { style: { width: p * 100 + '%' } })), h('p', null, n || 'Unpacking the sun loungers')); };
 function App() {
+  const [down, setDown] = useState(null);
   const screen = useS(s => s.screen), ready = useS(s => s.ready), big = useS(s => s.prefs.bigText), sharp = useS(s => s.prefs.contrast), calm = useS(s => s.prefs.calm), draft = useS(s => !!s.draft), room = useS(s => !!s.room), game = useS(s => !!s.game), some = useS(s => s.people.length > 0), map = useS(s => !!s.map && (s.screen === 'villa' || s.screen === 'show')); useEffect(() => { for (const [k, v] of [['big', big], ['contrast', sharp], ['calm', calm]]) document.documentElement.classList.toggle(k, !!v); }, [big, sharp, calm]);
   const ui = !ready ? h(Loading) : screen === 'create' && draft ? h(Creator) : screen === 'villa' ? h(Villa) : screen === 'test' && some ? h(TestRoom) : screen === 'hair' && room ? h(Salon) : screen === 'show' ? h(ShowScreen) : screen === 'games' ? h(Games) : screen === 'cast' && game ? h(CastRoom) : screen === 'people' ? h(People) : h(Home);
-  return h(React.Fragment, null, h('div', { className: 'stage', 'aria-hidden': true }, h(Net, null, h(Stage))), h('div', { className: 'ui' + (map ? ' mapping' : '') }, h(Net, null, ui, map && h(MapView))), h(Toast));
+  return h(React.Fragment, null, h('div', { className: 'stage', 'aria-hidden': true }, h(Net, { up: setDown }, h(Stage))), h('div', { className: 'ui' + (map ? ' mapping' : ''), inert: down ? '' : undefined }, h(Net, null, ui, map && h(MapView))), h(Toast), down && h(Oops, { e: down }));
 }
 function start(hot) {
-  boot(hot); window.__papaya = { engine, get, set }; const root = document.getElementById('app'); document.getElementById('first')?.remove(); createRoot(root).render(h(App)); requestAnimationFrame(() => load().catch(e => console.warn(e)).then(() => engine.prepare(small)).catch(e => { console.error(e); window.__fail?.(e); })); addEventListener('pagehide', flush); document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); }); window.claude?.hot?.snapshot?.(() => snapshot());
+  boot(hot); window.__papaya = { engine, get, set }; const root = document.getElementById('app'); document.getElementById('first')?.remove(); createRoot(root).render(h(App)); requestAnimationFrame(() => load().catch(e => console.warn(e)).then(() => engine.prepare(small)).then(() => listenTo(engine, () => show)).catch(e => { console.error(e); window.__fail?.(e); })); addEventListener('pagehide', flush); document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); }); window.claude?.hot?.snapshot?.(() => snapshot());
 }
 if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data ?? null);

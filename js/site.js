@@ -8,7 +8,7 @@ export const C = { white: '#fff7ec', cream: '#ffe9cc', coral: '#ff7a63', teal: '
 export const PETALS = ['#ff5f8f', '#ffd23f', '#ffffff', '#ff8a5a', '#c78bff', '#ff9dba'];
 
 export class Site {
-  constructor(id, seed = 1) { this.id = id; this.big = new Geo(); this.fine = new Geo(); this.solids = []; this.lamps = []; this.plants = []; this.shades = []; this.live = []; this.r = rng(seed * 7919 + 13); }
+  constructor(id, seed = 1) { this.id = id; this.big = new Geo(); this.fine = new Geo(); this.solids = []; this.lamps = []; this.plants = []; this.shades = []; this.nets = []; this.live = []; this.r = rng(seed * 7919 + 13); }
   /** Start a new part with its own meshes, so it can be left out when it is out of sight or too far off to see small things in. */
   cut(id, box) { this.big = new Geo(); this.fine = new Geo(); (this.sets ??= []).push({ id, box, big: this.big, fine: this.fine }); }
   U(n) { return this.big.use(n); }

@@ -30,7 +30,7 @@ export class Rides {
   close(r, d = 14) { return r.pos.distanceTo(this.life.near) < d; }
   drops(p, n = 3, o = {}) { this.life.fx?.emit('drop', p, { n, rise: 1.1, fall: 5, burst: 0.7, size: 0.1, life: 0.6, spread: 0.18, ...o }); }
   /** Into the sea, with a splash, for a few strokes. */
-  dunk(r, x, z, sec = 2.2) { const L = this.life; L.tell?.(r.at?.place === 'slide' ? 'slide' : 'splash', [r]); r.at = { place: r.at?.place || 'rafts', k: -1, s: [x, z, r.av.group.rotation.y, 'swim', 0, 1, WET] }; L.unride(r); r.brief = sec; L.hop(r, [x, WET, z], 'stay'); }
+  dunk(r, x, z, sec = 2.2) { const L = this.life, job = r.at?.job?.o ? r.at.job : undefined; if (!job) L.tell?.(r.at?.place === 'slide' ? 'slide' : 'splash', [r]); r.at = { place: r.at?.place || 'rafts', k: -1, s: [x, z, r.av.group.rotation.y, 'swim', 0, 1, WET], ...(job ? { job } : {}) }; L.unride(r); r.brief = sec; L.hop(r, [x, WET, z], 'stay'); }
   /** Start whatever this spot is for. */
   start(r, s) { const f = this[s[3] + '_']; return f ? f.call(this, r, s) : null; }
   /** Once a frame, before people are moved. */
@@ -55,8 +55,8 @@ export class Rides {
     return { sport: 1, tick: dt => { t += dt; w += dt * 0.6; if (t >= T) { t -= T; n++; r.av.boing(soft ? 0.5 : 0.4); spin = n % (wild ? 3 : 6) === 2 ? (Math.random() < 0.5 ? -1 : 1) : 0; if (n % 5 === 4) r.av.flash({ jaw: 0.6, mL: 1, mR: 1 }, 0.7); } const q = t / T, a = 4 * q * (1 - q); r.av.air = a; r.pos.set(s[0] + Math.sin(w) * 0.24, y0 + H * a, s[1] + Math.cos(w * 0.8) * 0.2); r.av.group.rotation.y = yaw + Math.sin(w * 0.5) * 0.6 + spin * TAU * sm(q); }, off: () => { r.av.air = undefined; r.pos.y = y0; } };
   }
   slide_(r, s) {
-    let t = 0, go = R(1.2, 3), wet = false; const g = r.av.group; r.pos.set(s[0], 2.15, 22.7); g.rotation.y = 0;
-    const ride = { busy: true, sport: 1, tick: dt => { t += dt; if (t < go) { if (!ride.on && t > go - 0.8) { ride.on = 1; r.av.boing(0.4); } return; } const k = (t - go) / 1.75, u = clamp(k * k * 0.55 + k * 0.45); if (k < 1) { const [z, y] = chute(u), [z2, y2] = chute(Math.min(1, u + 0.02)); r.pos.set(s[0], y, z); g.rotation.x = Math.atan2(y - y2, Math.max(0.01, z2 - z)) * 0.9; if (u > 0.8 && !wet) { wet = true; this.drops({ x: s[0], y: SEA + 0.15, z: 30.6 }, 10, { rise: 2, burst: 1.2 }); } return; } g.rotation.x = 0; this.dunk(r, s[0] + R(-0.3, 0.3), 31.7, 1.6); }, off: () => { g.rotation.x = 0; } };
+    let t = 0, go = r.eager ? 0.12 : R(1.2, 3), wet = false; const g = r.av.group; r.pos.set(s[0], 2.15, 22.7); g.rotation.y = 0;
+    const ride = { busy: true, sport: 1, tick: dt => { t += dt; if (t < go) { if (!ride.on && t > go - 0.8) { ride.on = 1; r.av.boing(0.4); } return; } const k = (t - go) / 1.75, u = clamp(k * k * 0.55 + k * 0.45); if (k < 1) { const [z, y] = chute(u), [z2, y2] = chute(Math.min(1, u + 0.02)); r.pos.set(s[0], y, z); g.rotation.x = Math.atan2(y - y2, Math.max(0.01, z2 - z)) * 0.9; if (u > 0.8 && !wet) { wet = true; this.drops({ x: s[0], y: SEA + 0.15, z: 30.6 }, 10, { rise: 2, burst: 1.2 }); } return; } g.rotation.x = 0; this.dunk(r, s[0] + 1.35 + R(-0.2, 0.2), 31.45, 1.6); }, off: () => { g.rotation.x = 0; } };
     return ride;
   }
   climb_(r, s) {

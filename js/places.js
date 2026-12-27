@@ -24,6 +24,7 @@ const OUT = {
   frame: { name: 'Photo spot', site: 'beachW', at: [-48.6, 0.6, 9.4], cam: [0.12, 1.24, 6.4], spots: [[-49.15, 8.72, 0.12, 'snap'], [-48.05, 8.72, -0.12, 'snap'], [-46.8, 11.7, -2.6, 'photo'], [-50.6, 11.5, 2.5, 'clap']] },
   paddle: { name: 'Paddleboards', site: 'beachW', at: [-51, -0.4, 21], cam: [0.5, 1.08, 13], spots: [[-49.6, 18.6, 0, 'paddle', 0, 1, SEA + 0.17], [-52.6, 19.4, 0, 'paddle', 0, 1, SEA + 0.17], [-46.6, 13.6, 0.3, 'wave'], [-45.2, 13.0, -0.4, 'idle']] },
   /* ---------- east beach ---------- */
+  terrace: { name: 'Terrace', at: [5.8, 0.75, -2.3], cam: [0.05, 1.14, 8.6], spots: [[4.3, -2.3, 0.9, 'dance0'], [5.6, -1.7, -2.4, 'dance1'], [7.0, -2.7, -1.1, 'dance2'], [3.1, -3.5, 1.0, 'clap'], [8.2, -3.4, -1.0, 'talk'], [7.9, -1.3, -2.0, 'toast']] },
   volley: { name: 'Volleyball', site: 'beachE', at: [25, 0.2, 11.8], cam: [0.1, 0.98, 10.5], spots: [[22.7, 10.7, H, 'volley'], [27.3, 12.6, -H, 'volley'], [22.5, 12.8, H, 'volley'], [27.5, 10.7, -H, 'volley'], [24.0, 14.9, PI, 'clap'], [26.2, 15.1, -2.9, 'cheer']] },
   cart: { name: 'Ice cream cart', site: 'beachE', at: [31.4, 0.4, 10], cam: [0.15, 1.08, 7.8], spots: [[30.2, 7.7, 0, 'wave'], [30.0, 9.75, PI, 'talk'], [31.2, 10.1, -2.4, 'sip'], [33.6, 11.55, 0, 'idle'], [29.0, 11.3, 0.6, 'idle']] },
   shack: { name: 'Smoothie shack', site: 'beachE', at: [40.2, 0.7, 9.8], cam: [0.12, 1.12, 8.4], spots: [[38.9, 10.32, 2.8, 'sit', 0.52], [40.0, 10.32, PI, 'sit', 0.52], [41.1, 10.32, -2.8, 'sit', 0.52], [40.5, 8.55, 0, 'stir'], [42.7, 11.0, -1.9, 'toast'], [37.5, 11.2, 1.8, 'toast'], [43.4, 12.2, -2.4, 'talk']] },
@@ -45,7 +46,7 @@ export function round(i, n) {
 export const PLACES = { ...HOME, ...OUT };
 /** Parts of the island, as the map names them. at: where the sign hangs. */
 export const AREAS = [
-  { id: 'villa', name: 'Main villa', at: [0, 3.4, -9], see: [0, 0.4, 0, 28], places: ['pool', 'sunbeds', 'fire', 'bar', 'kitchen', 'lounge', 'dressing', 'bedroom', 'mail', 'tub', 'shell', 'gym', 'beach', 'dock'] },
+  { id: 'villa', name: 'Main villa', at: [0, 3.4, -9], see: [0, 0.4, 0, 28], places: ['pool', 'sunbeds', 'fire', 'bar', 'kitchen', 'lounge', 'dressing', 'bedroom', 'mail', 'terrace', 'tub', 'shell', 'gym', 'beach', 'dock'] },
   { id: 'west', name: 'West wing', at: [-26, 3.4, -10], see: [-26, 1, -5, 25], places: ['hideaway', 'blue', 'bath', 'balcony', 'garden'] },
   { id: 'east', name: 'East wing', at: [26, 3.4, -10], see: [26, 1, -5, 25], places: ['dining', 'games', 'snug', 'roof', 'grill'] },
   { id: 'sandW', name: 'West beach', at: [-37, 1.4, 10], see: [-36, 0, 13, 36], places: ['bonfire', 'sandcastle', 'hammocks', 'frame', 'paddle'] },

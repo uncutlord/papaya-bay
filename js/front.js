@@ -9,6 +9,7 @@ import { openSalon } from './salon.js';
 import { PHASES } from './season.js';
 import { music } from './music.js';
 import { giveFile, readyFiles } from './keep.js';
+import { Install, Credits } from './install.js';
 
 const first = p => p.name.split(' ')[0] || 'New arrival', many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;
 /** Where a saved game has got to, in a few words. */
@@ -21,22 +22,23 @@ const surprise = to => { sfx('dice'); openDraft(fixPerson({ ...newPerson(), ...s
 const SIGN = { r: 'M2.5 4.5 88 3 98 20 89 37 3.5 35.5z', l: 'M97.5 4.5 12 3 2 20 11 37 96.5 35.5z' }, GRAIN = { r: 'M8 8.5c14-1 22 1 34 0M52 34c12 1 20-1 33 0', l: 'M92 8.5c-14-1-22 1-34 0M48 34c-12 1-20-1-33 0' };
 const Plank = ({ to = 'r', kind = '', icon, sub, i = 0, children, onClick }) => h('button', { type: 'button', className: `plank ${to} ${kind}`, style: { '--i': i }, onClick: () => { sfx('tap'); onClick(); } }, h('svg', { viewBox: '0 0 100 40', preserveAspectRatio: 'none', 'aria-hidden': true }, h('path', { d: SIGN[to] }), h('path', { className: 'grain', d: GRAIN[to] })), h(Icon, { n: icon }), h('span', null, children, sub && h('small', null, sub)));
 export function Home() {
-  const last = useS(lastGame), left = useS(s => s.left), [sheet, setSheet] = useState(null), go = o => () => { sfx('swish'); set(o); }; useEffect(() => { music.place(); music.mood('home'); }, []);
+  const last = useS(lastGame), left = useS(s => s.left), web = useS(s => s.web), [sheet, setSheet] = useState(null), go = o => () => { sfx('swish'); set(o); }; useEffect(() => { music.place(); music.mood('home'); }, []); useEffect(() => { if (web?.first) setSheet('install'); }, [web?.first]);
   const finishOff = async () => { const { p, where: to, game } = left, ok = to !== 'cast' || (game && await openGame(game)); openDraft(p, ok ? to : 'people', true); };
   return h('main', { className: 'home' }, h('div', { className: 'home-top' }, h(Logo), h('p', null, 'You make the cast. They make the trouble.')), h(View, { label: 'The villa at sunset' }),
     h('div', { className: 'home-foot' }, left && h('div', { className: 'leftover' }, h(Portrait, { p: left.p, bg: '#ffd98f', size: 96 }), h('span', null, `Still making ${left.p.name.trim() ? first(left.p) : 'somebody'}?`), h(Btn, { kind: 'main small', onClick: finishOff }, 'Carry on'), h(Btn, { icon: 'close', label: 'Let them go', kind: 'plain', onClick: forget })),
       h('nav', { className: 'signpost', 'aria-label': 'Main menu' },
         last && h(Plank, { kind: 'love wide', icon: 'play', i: 0, sub: `${last.name}. ${where(last)}`, onClick: () => { sfx('conch'); carryOn(last.id); } }, last.over ? 'See how it ended' : 'Continue'),
-        h(Plank, { to: last ? 'l' : 'r', kind: 'mango wide', icon: 'plus', i: 1, sub: last ? null : 'A new season, with your own cast', onClick: () => setSheet('new') }, 'Create Game'),
-        h(Plank, { to: 'l', icon: 'star', i: 2, onClick: go({ screen: 'games' }) }, 'My Saved Games'), h(Plank, { to: 'r', icon: 'face', i: 3, onClick: go({ screen: 'people' }) }, 'Character Creator'),
-        h(Plank, { to: 'l', icon: 'walk', i: 4, onClick: go({ screen: 'villa', from: 'home', place: null }) }, 'Visit the villa'), h(Plank, { to: 'r', icon: 'gear', i: 5, onClick: () => setSheet('gear') }, 'Settings'))),
-    sheet === 'new' && h(Season, { onClose: () => setSheet(null) }), sheet === 'gear' && h(Settings, { onClose: () => setSheet(null) }));
+        h(Plank, { to: last ? 'l' : 'r', kind: 'mango wide', icon: 'plus', i: 1, sub: last ? null : 'A new season, with your own cast', onClick: () => setSheet('new') }, 'New game'),
+        h(Plank, { to: 'l', icon: 'star', i: 2, onClick: go({ screen: 'games' }) }, 'Load game'), h(Plank, { to: 'r', icon: 'face', i: 3, onClick: go({ screen: 'people' }) }, 'Create characters'),
+        h(Plank, { to: 'l', icon: 'walk', kind: web?.kind ? '' : 'span', i: 4, onClick: go({ screen: 'villa', from: 'home', place: null }) }, 'Visit the villa'), web?.kind && h(Plank, { to: 'r', icon: 'install', i: 5, onClick: () => setSheet('install') }, 'Install app'),
+        h(Plank, { to: 'l', icon: 'gear', i: 6, onClick: () => setSheet('gear') }, 'Settings'), h(Plank, { to: 'r', icon: 'shell', i: 7, onClick: () => setSheet('credits') }, 'Credits'))),
+    sheet === 'new' && h(Season, { onClose: () => setSheet(null) }), sheet === 'gear' && h(Settings, { onClose: () => setSheet(null) }), sheet === 'install' && h(Install, { onClose: () => setSheet(null) }), sheet === 'credits' && h(Credits, { onClose: () => setSheet(null) }));
 }
 /** Name, places and length. Without a game: the first step of a new one. */
 function Season({ game, onClose }) {
   const n = useS(s => s.games.length), [name, setName] = useState(game?.name || ''), [size, setSize] = useState(game?.size || 8), [days, setDays] = useState(game?.days || 5), here = useS(s => (game ? s.cast.length : 0)), ph = `Season ${n + 1}`;
   const done = async () => { const o = { name: name.trim() || game?.name || ph, size, days }; if (game) { setGame(o); return onClose(); } await createGame(o); };
-  return h(Sheet, { title: game ? 'About this season' : 'Create Game', onClose }, h('form', { onSubmit: e => { e.preventDefault(); done(); } }, h('label', { className: 'text' }, h('span', null, 'Name the season'), h('input', { id: 'season-name', value: name, placeholder: ph, maxLength: 32, autoComplete: 'off', onChange: e => setName(e.target.value) })),
+  return h(Sheet, { title: game ? 'About this season' : 'New game', onClose }, h('form', { onSubmit: e => { e.preventDefault(); done(); } }, h('label', { className: 'text' }, h('span', null, 'Name the season'), h('input', { id: 'season-name', value: name, placeholder: ph, maxLength: 32, autoComplete: 'off', onChange: e => setName(e.target.value) })),
     h(Range, { id: 'season-size', label: 'Contestants', min: Math.max(LEAST, here), max: MOST, step: 1, home: 8, value: size, show: size, onChange: setSize }), h('p', { className: 'hint' }, `You make every one of them yourself, up to ${MOST}. You can add more later, even in the middle of a season.`),
     h('div', { className: 'field' }, h('div', { className: 'field-l' }, 'How long is it?'), chips([[5, 'Five days, a quick one'], [10, 'Ten days, the full story']], days, setDays, 'Length')),
     h('div', { className: 'home-acts' }, h(Btn, { kind: 'big love', icon: game ? 'check' : 'next', type: 'submit' }, game ? 'Done' : 'Next: make your cast'))));
@@ -69,7 +71,7 @@ function Fill({ onClose }) {
 /* ---------- everybody the player has made ---------- */
 export function People() {
   const people = useS(s => s.people), [who, setWho] = useState(null), p = people.find(x => x.id === who), tried = useRef(null), [sure, setSure] = useState(false); useEffect(() => { music.place(); music.mood('cosy'); }, []); useEffect(() => setSure(false), [who]); void tried;
-  return h(Page, { title: 'Character Creator', kind: 'casting' }, h('div', { className: 'panel-top' }, h('h2', null, 'My characters'), people.length > 0 && h('b', null, people.length)),
+  return h(Page, { title: 'Create characters', kind: 'casting' }, h('div', { className: 'panel-top' }, h('h2', null, 'My characters'), people.length > 0 && h('b', null, people.length)),
     h('div', { className: 'faces pickers slots' }, h('button', { type: 'button', className: 'mug vacant next', onClick: () => { sfx('tap'); openDraft(null, 'people'); } }, h('span', { className: 'plus' }, h(Icon, { n: 'plus', s: 30 })), h('b', null, 'Make one')), h('button', { type: 'button', className: 'mug vacant', onClick: () => surprise('people') }, h('span', { className: 'plus' }, h(Icon, { n: 'dice', s: 28 })), h('b', null, 'Random')), people.map(x => h(Mug, { key: x.id, p: x, onClick: () => setWho(x.id) }))),
     h('p', { className: 'hint' }, people.length ? 'These people are ready for any game. Each game keeps its own copy, so nothing you change here touches a season that is already on.' : 'Nobody here yet. Whoever you make waits here, ready for any game.'),
     h('div', { className: 'chips' }, people.length > 0 && h('button', { type: 'button', className: 'chip with', onClick: () => { sfx('swish'); set({ screen: 'test', view: 'auto', emo: { name: 'Neutral', k: 1, manual: {} } }); } }, h(Icon, { n: 'flask', s: 20 }), 'Test room'), h('button', { type: 'button', className: 'chip with', onClick: () => { sfx('swish'); openSalon(null, 'people'); } }, h(Icon, { n: 'hair', s: 20 }), 'Hair room')),
@@ -79,7 +81,7 @@ export function People() {
 /* ---------- saved games ---------- */
 export function Games() {
   const games = useS(s => s.games), kept = useS(s => s.kept), [more, setMore] = useState(null), [sheet, setSheet] = useState(null), g = games.find(x => x.id === more);
-  return h(Page, { title: 'My Saved Games', kind: 'saves', foot: h(Btn, { kind: 'big main', icon: 'plus', onClick: () => setSheet('new') }, 'Create Game') },
+  return h(Page, { title: 'Load game', kind: 'saves', foot: h(Btn, { kind: 'big main', icon: 'plus', onClick: () => setSheet('new') }, 'New game') },
     games.length ? h('ul', { className: 'save-list' }, games.map(x => h('li', { key: x.id }, h('button', { type: 'button', className: 'save-go', onClick: () => { sfx('conch'); carryOn(x.id); } }, h('span', { className: 'huddle' }, x.faces.length ? x.faces.slice(0, 3).map(f => h(Portrait, { key: f.id, p: f, size: 96 })) : h('span', { className: 'plus' }, h(Icon, { n: 'users', s: 26 }))), h('span', null, h('b', null, x.name), h('small', null, where(x)), h('small', null, (x.on && !x.over ? `${x.inside} still in. ` : '') + ago(x.played)))), h(Btn, { icon: 'menu', label: `More for ${x.name}`, kind: 'plain', onClick: () => setMore(x.id) })))) : h('p', { className: 'hint' }, 'No games yet. Every game you create is kept here, with its own cast and its own story.'),
     h('div', { className: 'chips' }, h('button', { type: 'button', className: 'chip with', onClick: () => { sfx('tap'); setSheet('bring'); } }, h(Icon, { n: 'down', s: 20 }), 'Bring in a game')), h('p', { className: 'hint', style: { marginTop: 14 } }, kept === 'memory' ? 'This browser is not keeping anything between visits. Save a game as a file to keep it.' : 'Games save themselves after every moment, in this browser on this device.'),
     g && h(More, { g, onClose: () => setMore(null) }), sheet === 'bring' && h(Bring, { onClose: () => setSheet(null) }), sheet === 'new' && h(Season, { onClose: () => setSheet(null) }));

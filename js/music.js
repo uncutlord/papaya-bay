@@ -9,7 +9,7 @@ import { Conductor, inWords } from './conductor.js';
 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), jit = v => (Math.random() * 2 - 1) * v, LEVEL = 0.95;
 /** A place: how close the sea is, and how much livelier it is than elsewhere. */
-const SPOT = { beach: [1.9, 0], dock: [2.1, -0.02], pool: [1, 0.05], bar: [0.9, 0.08], gym: [0.7, 0.1], fire: [1, 0.03], lounge: [0.45, 0], kitchen: [0.45, 0.02], bedroom: [0.35, -0.1], dressing: [0.35, 0], shell: [0.5, -0.05], hideaway: [0.35, -0.06], blue: [0.35, -0.1], bath: [0.35, 0], balcony: [0.9, -0.02], garden: [1, 0], dining: [0.45, 0.03], games: [0.45, 0.08], snug: [0.35, -0.08], roof: [0.9, 0.06], grill: [1, 0.05], bonfire: [1.8, 0.02], sandcastle: [2, 0], hammocks: [1.8, -0.06], frame: [1.8, 0], paddle: [2.2, 0], volley: [1.7, 0.1], cart: [1.6, 0.03], shack: [1.5, 0.06], eastsun: [1.8, 0], bouncy: [2, 0.12], slide: [2, 0.12], rafts: [2.1, 0.06], marina: [2.1, -0.02], skis: [2.2, 0.12], cruiser: [2.2, 0.04] };
+const SPOT = { beach: [1.9, 0], dock: [2.1, -0.02], pool: [1, 0.05], terrace: [0.9, 0.06], bar: [0.9, 0.08], gym: [0.7, 0.1], fire: [1, 0.03], lounge: [0.45, 0], kitchen: [0.45, 0.02], bedroom: [0.35, -0.1], dressing: [0.35, 0], shell: [0.5, -0.05], hideaway: [0.35, -0.06], blue: [0.35, -0.1], bath: [0.35, 0], balcony: [0.9, -0.02], garden: [1, 0], dining: [0.45, 0.03], games: [0.45, 0.08], snug: [0.35, -0.08], roof: [0.9, 0.06], grill: [1, 0.05], bonfire: [1.8, 0.02], sandcastle: [2, 0], hammocks: [1.8, -0.06], frame: [1.8, 0], paddle: [2.2, 0], volley: [1.7, 0.1], cart: [1.6, 0.03], shack: [1.5, 0.06], eastsun: [1.8, 0], bouncy: [2, 0.12], slide: [2, 0.12], rafts: [2.1, 0.06], marina: [2.1, -0.02], skis: [2.2, 0.12], cruiser: [2.2, 0.04] };
 /** Where each chord instrument likes to sit. */
 const SEAT = { uke: 67, gtr: 59, ep: 61, acc: 64, brs: 63, pizz: 64, str: 62, piano: 59, pad: 60, choir: 61, lead: 67 }, RINGS = new Set(['uke', 'gtr', 'lead', 'ep', 'piano']);
 /** A tune with its text taken apart, done once. */
@@ -32,7 +32,7 @@ export class Band {
   /** One tune at one intensity until the next mood(): for listening to it. */
   only(n, I) { this.live = true; this.lock = { n, I }; this.start(); }
   /** Start a tune so that its first beat lands sec seconds from now, and keep it perfectly steady. */
-  sync(n, sec) { this.live = true; this.lock = { n, I: 0.86 }; this.start(); const a = audio(false); if (!a || a.ac.state !== 'running') return; if (!this.vol) this.setup(a); for (const j of this.needs(n)) this.sample(...j); this.turn(n, a.ac.currentTime + sec); }
+  sync(n, sec) { this.live = true; this.lock = { n, I: 0.86, fix: 1 }; this.start(); const a = audio(false); if (!a || a.ac.state !== 'running') return; if (!this.vol) this.setup(a); for (const j of this.needs(n)) this.sample(...j); this.turn(n, a.ac.currentTime + sec); }
   /** Back to whatever the villa wants after only() or sync(). */
   free() { this.lock = null; }
   /** Where we are: the sea is close on the beach and far away indoors, the bar is livelier than the bedroom. */
@@ -85,7 +85,7 @@ export class Band {
   line() { const turn = Math.floor(this.bar / 8); for (const p of this.t.P) { const was = this.act.has(p.i), yes = this.I >= p.at - (was ? 0.06 : 0) && (p.to === undefined || this.I <= p.to) && (!p.on || p.on[turn % p.on.length] === 'x' || this.I > 0.7); if (yes) this.act.add(p.i); else this.act.delete(p.i); } }
   /** One sixteenth of a bar. */
   step(at, s) {
-    const t = this.t, q = this.q, I = this.I, bar = this.bar, k = t.k, L = t.C[bar % t.C.length], half = Math.floor(q / 16 * L.length), c = L[half]; if (q === 0) { this.line(); if (!t.steady) this.bpm += clamp(t.b * (0.965 + 0.075 * I) - this.bpm, -2.5, 2.5); if (bar && bar % 8 === 0 && I > 0.72 && t.b > 84) this.drum('C', at, 0.5); }
+    const t = this.t, q = this.q, I = this.I, bar = this.bar, k = t.k, L = t.C[bar % t.C.length], half = Math.floor(q / 16 * L.length), c = L[half]; if (q === 0) { this.line(); if (!t.steady && !this.lock?.fix) this.bpm += clamp(t.b * (0.965 + 0.075 * I) - this.bpm, -2.5, 2.5); if (bar && bar % 8 === 0 && I > 0.72 && t.b > 84) this.drum('C', at, 0.5); }
     // a roll into the next four bars when things are heating up
     if (I > 0.5 && t.b > 84 && !t.steady && bar % 4 === 3 && q >= 12) { const f = ['m', 'm', 'M', 'M'][q - 12]; if (q !== 13 || I > 0.7) this.drum(f, at, 0.32 + 0.4 * I); }
     for (const p of t.P) {

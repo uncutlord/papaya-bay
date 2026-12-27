@@ -18,9 +18,9 @@ import { dressedIn } from './chores.js';
 /** How much people like to be somewhere at each time of day. */
 export const HAUNTS = {
   morning: { kitchen: 2.4, dining: 2.2, bath: 2, gym: 1.8, pool: 1.6, sunbeds: 1.4, garden: 1.4, balcony: 1.2, dressing: 1.2, shack: 1.2, volley: 1.1, blue: 1, beach: 0.8, lounge: 0.8, hammocks: 0.7, cart: 0.6, marina: 0.5, games: 0.5 },
-  afternoon: { pool: 2.6, volley: 2.6, bouncy: 2.4, rafts: 2.4, slide: 2.2, skis: 2, sunbeds: 1.8, shack: 1.8, eastsun: 1.6, cruiser: 1.6, sandcastle: 1.5, cart: 1.4, paddle: 1.4, beach: 1.2, hammocks: 1.2, tub: 1, frame: 1, bar: 0.8, marina: 0.6, gym: 0.5, games: 0.5, garden: 0.5 },
-  evening: { fire: 3, bonfire: 2.4, roof: 2.4, balcony: 2.2, grill: 2, games: 1.8, bar: 1.6, marina: 1.6, dining: 1.4, snug: 1.4, dressing: 1.2, lounge: 1.2, cruiser: 1, hideaway: 0.8, dock: 0.8, kitchen: 0.8, frame: 0.8, garden: 0.8, pool: 0.3 },
-  night: { fire: 3, bonfire: 2.6, roof: 1.8, snug: 1.6, games: 1.6, lounge: 1.4, marina: 1.4, tub: 1.2, bar: 1.2, hideaway: 1.2, balcony: 1.2, dock: 1, bedroom: 0.8, blue: 0.8, hammocks: 0.6 },
+  afternoon: { terrace: 0.5, pool: 2.6, volley: 2.6, bouncy: 2.4, rafts: 2.4, slide: 2.2, skis: 2, sunbeds: 1.8, shack: 1.8, eastsun: 1.6, cruiser: 1.6, sandcastle: 1.5, cart: 1.4, paddle: 1.4, beach: 1.2, hammocks: 1.2, tub: 1, frame: 1, bar: 0.8, marina: 0.6, gym: 0.5, games: 0.5, garden: 0.5 },
+  evening: { terrace: 1.5, fire: 3, bonfire: 2.4, roof: 2.4, balcony: 2.2, grill: 2, games: 1.8, bar: 1.6, marina: 1.6, dining: 1.4, snug: 1.4, dressing: 1.2, lounge: 1.2, cruiser: 1, hideaway: 0.8, dock: 0.8, kitchen: 0.8, frame: 0.8, garden: 0.8, pool: 0.3 },
+  night: { terrace: 1.1, fire: 3, bonfire: 2.6, roof: 1.8, snug: 1.6, games: 1.6, lounge: 1.4, marina: 1.4, tub: 1.2, bar: 1.2, hideaway: 1.2, balcony: 1.2, dock: 1, bedroom: 0.8, blue: 0.8, hammocks: 0.6 },
 };
 /** Coral Cove, while the villa is split in two. */
 const COVE = { bonfire: 3, hammocks: 2, beach: 1.4, sandcastle: 1.2, marina: 1 }, COVE_ = new Set([...Object.keys(COVE), 'frame', 'paddle', 'skis', 'cruiser', 'dock']);

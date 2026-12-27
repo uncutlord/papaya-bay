@@ -12,6 +12,7 @@ import { sfx, babble } from './sound.js';
 import { music } from './music.js';
 import { clamp, lerp } from './geo.js';
 import * as T from './text.js';
+import { embrace, glide } from './together.js';
 
 export const STOP = Symbol('stop');
 /** Where two people stand and which way the camera looks from: [x, z, angle]. 0 looks in from the sea, pi looks out to it. */
@@ -29,7 +30,6 @@ const TABLE = { balcony: [0, 1, 0.05, 0.5], marina: [0, 1, 0.2, 0.5], snug: [0, 
 const CINE = new Set(['close', 'dock', 'win']);
 /** Pairs stand part way round to the camera and let their eyes do the rest, so both faces can be read. */
 const CHEAT = 0.72, OPEN = 0.5;
-const HUG = { lidL: 0, lidR: 0, sqL: 0.5, sqR: 0.5, jaw: 0, pout: 0, press: 0, mL: 0.75, mR: 0.75, mw: 0.1, brL: 0.35, brR: 0.35, blush: 0.7, hy: 0, hp: 0, ht: 0 }, KISS = { heart: 0, lidL: 0, lidR: 0, sqL: 0.25, sqR: 0.25, pout: 1, jaw: 0, press: 0, mL: 0.1, mR: 0.1, mw: -0.6, brL: 0.3, brR: 0.3, blush: 0.8, hy: 0, hp: 0, ht: 0 };
 const LOVE = new Set(['kiss', 'hug', 'slow']), V = () => new THREE.Vector3(), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 /** Nothing left over from a ride. */
@@ -90,7 +90,7 @@ export class Stage {
     if (this.voice) { const v = this.voice; v.t -= dt; v.n -= dt; if (v.n < 0) { v.n = 0.1 + Math.random() * 0.09; babble(v.p, v.m); } if (v.t <= 0) this.voice = null; }
   }
   frame(dt, cam, W, H, rect) {
-    for (const r of this.life.list) if (r.slide) { const s = r.slide, k = 1 - Math.exp(-dt * 9); r.pos.x += (s[0] - r.pos.x) * k; r.pos.z += (s[1] - r.pos.z) * k; if (r.lips) this.meet(r, dt); if (s[2] !== undefined && (s[2] -= dt) <= 0) { if (r.lips || r.hug) { r.lips = null; r.hug = 0; r.av.manual = null; } r.slide = r.home ? [r.home[0], r.home[1]] : null; if (r.home && this.duo?.includes(r.p.id)) r.av.open = OPEN; } if (s[2] === undefined && r.home) r.av.rise *= 1 - k; if (s[2] === undefined && r.home) r.av.group.rotation.y += wrap(r.home[2] - r.av.group.rotation.y) * k; }
+    for (const r of this.life.list) if (r.slide && r.state === 'act') glide(r, dt, this.duo?.includes(r.p.id) ? OPEN : undefined);
     const s = this.shot, R = this.e.rig, o = this.view(s); s.t = (s.t || 0) + dt; const calm = get().prefs.calm, push = calm ? 0 : Math.min(1, s.t / 7); o.h *= 1 - 0.045 * push; o.w *= 1 - 0.045 * push; if (!calm) o.az += 0.035 * Math.sin(this.t * 0.31); R.fov = 34; R.far = 900; R.floor = 0.18; R.rate = 4.2; if (o.az !== undefined) o.az = R.b.az + wrap(o.az - R.b.az); if (get().lens === 'wide') { o.h = o.h * 1.7 + 1.4; o.w = o.w * 1.7 + 1.2; o.pol = Math.min(o.pol, 1.2); } Object.assign(R.b, o); R.zoom = 1; if (s.sn || calm && s.t < 0.1) { R.a = { ...R.b }; R.z = 1; s.sn = false; }
     const C = this.e.cams, lens = get().lens, eye = lens && lens !== 'wide' && this.on.includes(lens) && this.r(lens); this.look.set(R.a.x, R.a.y, R.a.z); this.life.update(dt, this.look); if (eye) { C.off[0] *= 0.98; C.off[1] *= 0.98; C.peer(dt, cam, W, H, rect, eye); this.look.copy(this.e.v); } else { C.bare(); R.update(dt, cam, W, H, rect); } this.isl.part(cam, this.look); this.isl.update(dt, this.look, clamp(R.d * 0.75, 4.5, this.e.small ? 10 : 12));
   }
@@ -126,13 +126,7 @@ export class Stage {
   /** Get up from the table first. */
   async up(a, b) { this.ok(); if (this.fast || !(this.av(a)?.seated || this.av(b)?.seated)) return; await this.set([a, b], this.place_, { form: 'two' }); }
   /** Bring two people together for a kiss or a hug: heads are big, so how close depends on both of them. */
-  hug(p, sec) { const [a, b] = this.duo.map(id => this.r(id)); if (!a || !b || a.state !== 'act' || b.state !== 'act' || a.av.seated || b.av.seated) return; const wide = r => r.av.HD.W * r.av.F.hs * r.av.F.scale, d = p === 'hug' ? clamp(wide(a) + wide(b) + 0.09, 0.52, 0.72) : 0.56, mx = (a.home[0] + b.home[0]) / 2, mz = (a.home[1] + b.home[1]) / 2, ux = b.home[0] - a.home[0], uz = b.home[1] - a.home[1], l = Math.hypot(ux, uz) || 1, X = ux / l, Z = uz / l;
-    // a kiss opens a little towards the camera, eyes closed, and the lips find each other whatever their heights
-    if (p === 'kiss') { const e = 0.36, ce = Math.cos(e), fx = Math.sin(this.az) * Math.sin(e), fz = Math.cos(this.az) * Math.sin(e), up = (b.av.lips(V()).y - a.av.lips(V()).y); for (const [r, q] of [[a, 1], [b, -1]]) { const dx = q * X * ce + fx, dz = q * Z * ce + fz, f = r.av.HD.front(0, r.av.HD.mouthY) * r.av.F.hs * r.av.F.scale; r.av.group.rotation.y = Math.atan2(dx, dz); r.av.open = 0.86; r.av.manual = KISS; r.slide = [mx - dx * f, mz - dz * f, sec]; if (!r.lips) r.lips = { x: mx, z: mz, up: clamp(q * up, -0.34, 0.34) }; } return; }
-    // a hug opens towards the camera too, so both faces can be seen
-    const e = p === 'hug' ? 0.98 : 0, cx = Math.sin(this.az) * Math.sin(e), cz = Math.cos(this.az) * Math.sin(e), ce = Math.cos(e); for (const [r, q] of [[a, 1], [b, -1]]) { r.slide = [mx - q * X * d / 2, mz - q * Z * d / 2, sec]; r.av.group.rotation.y = Math.atan2(q * X * ce + cx, q * Z * ce + cz); r.av.open = e ? 0.86 : 0; r.av.manual = e ? HUG : null; if (e) r.hug = 1; } }
-  /** Nudge somebody until their lips are where the kiss is. */
-  meet(r, dt) { const m = r.av.lips(this.lp ??= V()), k = 1 - Math.exp(-dt * 6); r.slide[0] = r.pos.x + r.lips.x - m.x; r.slide[1] = r.pos.z + r.lips.z - m.z; r.av.rise += (r.lips.up * (r.lips.up > 0 ? 0.55 : 0.3) - r.av.rise) * k; }
+  hug(p, sec) { const [a, b] = this.duo.map(id => this.r(id)); if (!a || !b || a.state !== 'act' || b.state !== 'act' || a.av.seated || b.av.seated) return; embrace(a, b, p, sec, this.az); }
   fx(k, id, n = 3) { const a = this.av(id); if (!a) return; if (!this.fast) { if (k === 'broken' || k === 'shock') music.sting(k); else if (k === 'heart' && n > 5) music.sting('heart'); else if (k === 'sweat' && n > 2) music.sting('fail'); } const p = a.face(V(), 0.42), o = { heart: { n, spread: 0.22, rise: 0.5, size: 0.17 }, confetti: { n: Math.min(40, n), rise: 1.7, fall: 1.5, burst: 1.1, size: 0.06, life: 2.6, spread: 0.4 }, broken: { n, spread: 0.2, rise: 0.35, fall: 0.2 }, spark: { n, burst: 0.7, rise: 0.5, spread: 0.3, size: 0.12 }, anger: { n, spread: 0.2, rise: 0.25, size: 0.18 } }[k] || { n, spread: 0.14, rise: 0.34, size: 0.18 }; this.fxs.emit(k, p, o); }
   sfx(n) { if (!this.fast) sfx(n); }
   /** The tune of the scene and how much is at stake, 0 to 1. Nothing: back to the time of day. */
@@ -156,7 +150,7 @@ export class Stage {
   async ask(opts, o = {}) { if (o.who && !this.life.list.some(r => r.off && r.p.id === o.who) && this.r(o.who)?.state === 'act') { if (this.duo?.[1]) this.cut({ k: 'two' }, true); else this.cut({ k: 'on', a: o.who }, true); } return this.ask_({ k: 'ask', opts, title: o.title, who: o.who }); }
   choose(ids, o = {}) { return this.ask_({ k: 'choose', ids, title: o.title, sub: o.sub, notes: o.note ? Object.fromEntries(ids.map(x => [x, o.note(x)])) : null }); }
   /** Little signs of what a conversation did, for the player's own conversations. */
-  async show(b, a, to, from) { this.ok(); const y = this.S.you; if (this.fast || !y || (a !== y && b !== y)) return; const who = a === y ? b : a, d = a === y ? to : from, L = []; const W = { spark: ['Spark', 'heart'], like: ['Closer', 'face'], trust: ['Trust', 'check'], know: ['Knows you better', 'eye'], mad: ['Anger', 'mask'], envy: ['Jealousy', 'eye'] }; for (const k in d || {}) if (Math.abs(d[k]) > (k === 'know' ? 0.09 : 0.012)) L.push({ k, up: d[k] > 0, t: W[k][0], i: W[k][1], v: Math.min(3, 1 + (Math.abs(d[k]) / 0.07 | 0)) }); if (L.length) { set({ chips: { id: who, L: L.slice(0, 3), n: ++this.seq } }); sfx(L.some(x => x.k === 'spark' && x.up) ? 'love' : 'tick'); await this.wait(0.7); } }
+  async show(b, a, to, from) { this.ok(); const y = this.S.you; if (this.fast || !y || (a !== y && b !== y)) return; const who = a === y ? b : a, d = a === y ? to : from, L = []; const W = { spark: ['Spark', 'heart'], like: ['Closer', 'face'], trust: ['Trust', 'check'], know: ['Knows you better', 'eye'], mad: ['Anger', 'mask'], envy: ['Jealousy', 'eye'] }; for (const k in d || {}) if (W[k] && Math.abs(d[k]) > (k === 'know' ? 0.09 : 0.012)) L.push({ k, up: d[k] > 0, t: W[k][0], i: W[k][1], v: Math.min(3, 1 + (Math.abs(d[k]) / 0.07 | 0)) }); if (L.length) { set({ chips: { id: who, L: L.slice(0, 3), n: ++this.seq } }); sfx(L.some(x => x.k === 'spark' && x.up) ? 'love' : 'tick'); await this.wait(0.7); } }
   /** The people at home have opinions. */
   feed(S, k, a, b) { const L = T.FEED[k]; if (!L || !a) return; const n = 1 + (Math.random() * 2 | 0), out = []; for (let i = 0; i < n; i++) { const t = S.fill(S.line(L), { a, c: b || a, b }); out.push({ id: Math.random(), h: T.HANDLE[Math.random() * T.HANDLE.length | 0], t, w: Date.now() + i * 900 }); } S.s.feed = [...out.map(x => [x.h, x.t]), ...(S.s.feed || [])].slice(0, 40); set({ live: [...(get().live || []), ...out].slice(-6) }); }
 

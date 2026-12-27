@@ -1,5 +1,6 @@
 // Starts, resumes and leaves a season: the link between the brain, the stage and the screen.
 import { Season } from './season.js';
+import { carry } from './home.js';
 import { run } from './events.js';
 import { STOP } from './stage.js';
 import { engine } from './engine.js';
@@ -9,7 +10,7 @@ import { act } from './bus.js';
 export let show = null;
 const clone = v => JSON.parse(JSON.stringify(v));
 /** A new season with the people of this game. starters are there from day one, late ones come by boat. Nobody is the main character. */
-export function begin({ days, starters, late = [] }) { const S = Season.start({ cast: everyone(), starters, late, you: null, days, seed: (Math.random() * 1e9) | 0 }); set({ show: clone(S.s) }); save(); return resume(true); }
+export function begin({ days, starters, late = [] }) { const S = Season.start({ cast: everyone(), starters, late, you: null, days, seed: (Math.random() * 1e9) | 0 }); carry(S, get().home); set({ show: clone(S.s) }); save(); return resume(true); }
 let busy = false;
 /** Open a saved game and go to wherever it had got to. */
 export async function carryOn(id) { if (busy) return; busy = true; try { if (!(await openGame(id))) return; } finally { busy = false; } if (get().show) return resume(); set({ screen: 'cast' }); }

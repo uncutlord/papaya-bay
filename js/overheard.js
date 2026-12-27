@@ -85,4 +85,4 @@ export function script(kind, a, b, o = {}) {
 }
 /** Seconds a line stays up: long enough to read. */
 export const reading = s => Math.min(5, 1.35 + s.length * 0.052);
-export { TALK };
+export { TALK, pick as fresh };

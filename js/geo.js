@@ -54,7 +54,7 @@ export class Geo {
     if (this.skinned) { const q = w || [[0, 1]]; let t = 0; for (const x of q) t += x[1]; for (let j = 0; j < 4; j++) { b.si.push(q[j] ? q[j][0] : 0); b.sw.push(q[j] ? q[j][1] / t : 0); } }
     return i;
   }
-  /** Parametric surface: f(u,v) -> [x,y,z]. Options: c colour or fn, uv fn, w weights fn, flip, open (keep winding as given). */
+  /** Parametric surface: f(u,v) -> [x,y,z]. Options: c colour or fn, uv fn, w weights fn, flip, open (keep winding as given), nor (n, p) to bend the light on it. */
   surf(nu, nv, f, o = {}) {
     const P = [], N = [], cx = [0, 0, 0], W = nu + 1, H = nv + 1;
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const p = f(i / nu, j / nv); P.push(p); cx[0] += p[0]; cx[1] += p[1]; cx[2] += p[2]; }
@@ -74,7 +74,7 @@ export class Geo {
     const cf = typeof o.c === 'function' ? o.c : null, cc = cf ? null : rgb(o.c || '#ffffff'), wf = typeof o.w === 'function' ? o.w : null;
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
       const k = j * W + i, u = i / nu, v = j / nv, n = N[k] || [0, 1, 0], t = o.uv ? o.uv(u, v, P[k]) : [u, v];
-      this.vert(P[k], [n[0] * sg, n[1] * sg, n[2] * sg], cf ? rgb(cf(u, v, P[k])) : cc, t[0], t[1], wf ? wf(u, v, P[k]) : o.w);
+      this.vert(P[k], o.nor ? o.nor([n[0] * sg, n[1] * sg, n[2] * sg], P[k]) : [n[0] * sg, n[1] * sg, n[2] * sg], cf ? rgb(cf(u, v, P[k])) : cc, t[0], t[1], wf ? wf(u, v, P[k]) : o.w);
     }
     const I = this.b.idx;
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
@@ -99,7 +99,7 @@ export class Geo {
     const n = rings.length - 1, seg = o.seg || 16;
     const put = (u, v) => { const r = rings[Math.round(v * n)], a = (u + (o.turn ?? 0.5)) * TAU, s = Math.sin(a), c = Math.cos(a), q = r.sq || 0, k = q ? 1 / (Math.abs(s) ** (2 + q) + Math.abs(c) ** (2 + q)) ** (1 / (2 + q)) : 1; const rz = r.rz ?? r.rx, X = (r.x || 0) + s * r.rx * k; return [r.side ? r.side * Math.max(r.side * X, r.near ?? 0.0012) : X, r.y + (r.dy ? r.dy(a) : 0), (r.z || 0) + c * rz * k * (r.bulge && c > 0 ? 1 + r.bulge * c : 1)]; };
     const at = v => rings[Math.round(v * n)];
-    this.surf(seg, n, put, { c: (u, v, p) => (typeof at(v).c === 'function' ? at(v).c(u, p) : at(v).c) || o.c || '#ffffff', w: (u, v, p) => (typeof at(v).w === 'function' ? at(v).w(u, p) : at(v).w), uv: o.uv ? (u, v, p) => o.uv(u, at(v).v ?? v, p) : undefined, wrap: true, flip: o.flip });
+    this.surf(seg, n, put, { c: (u, v, p) => (typeof at(v).c === 'function' ? at(v).c(u, p) : at(v).c) || o.c || '#ffffff', w: (u, v, p) => (typeof at(v).w === 'function' ? at(v).w(u, p) : at(v).w), uv: o.uv ? (u, v, p) => o.uv(u, at(v).v ?? v, p) : undefined, wrap: true, flip: o.flip, nor: o.nor });
     for (const [on, j] of [[o.cap0, 0], [o.cap1, n]]) if (on) {
       const r = rings[j], up = (r.y > rings[j ? j - 1 : 1].y ? 1 : -1) * (o.flip ? -1 : 1), col = rgb((typeof r.c === 'function' ? r.c(0, [0, r.y, 0]) : r.c) || o.c || '#ffffff'), W = u => (typeof r.w === 'function' ? r.w(u, put(u, j / n)) : r.w);
       const t = o.uv ? o.uv(0.5, r.v ?? j / n, [0, r.y, 0]) : [0.5, 0.5], c0 = this.vert([r.x || 0, r.y, r.z || 0], [0, up, 0], col, t[0], t[1], W(0));

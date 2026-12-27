@@ -6,6 +6,7 @@ import { lerp, clamp } from './geo.js';
 const T = [0, 0.12, 0.3, 0.5, 0.7, 0.88, 1];
 /*  [name, { w: half the width | up: upper lid | lo: lower lid | th: weight of the lid line | tip: where the flick ends, from the outer corner |
      iris: radius | tall: how much taller than wide | iy: rest height of the iris | crease: gap above the lid line (0: none) | low: [from, weight] of the line below |
+     black: filled with ink, a tall light in it | dark: a black iris | bare: no white, only the iris | wink: the left one is squeezed shut | arc: always a happy arc |
      ticks: small lashes below, by t | spikes: lashes that belong to the lid, [t, length, width] | bag, hood, deep, slit, star, asym, poly, solid }]  */
 export const EYES = [
   ['Round', { w: 58, up: [-8, -29, -40, -43, -40, -28, -9], lo: [-8, 15, 32, 38, 33, 16, -9], th: [6, 9, 12, 13, 13, 12, 9], tip: [9, -2], iris: 35 }],
@@ -44,9 +45,15 @@ export const EYES = [
   ['Button', { w: 34, up: [-2, -30, -42, -45, -42, -30, -3], lo: [-2, 28, 41, 45, 41, 28, -3], th: [0, 0, 0, 0, 0, 0, 0], tip: [0, 0], iris: 0, crease: 0, solid: 1, spikes: [[0.72, 17, 9], [0.92, 17, 9]] }],
   ['Lash wing', { w: 63, up: [-10, -28, -36, -37, -33, -23, -10], lo: [-10, 12, 31, 38, 33, 15, -10], th: [7, 11, 14, 16, 17, 17, 13], tip: [17, -8], iris: 37, spikes: [[0.72, 13, 9], [0.88, 17, 9]], ticks: [0.8, 0.9] }],
   ['Wide lash', { w: 62, up: [-11, -33, -44, -46, -42, -30, -12], lo: [-11, 16, 35, 42, 37, 20, -12], th: [6, 9, 11, 12, 13, 13, 11], tip: [13, -8], iris: 34, low: [0.6, 0.35], spikes: [[0.3, 12, 7], [0.5, 14, 7], [0.7, 16, 8], [0.88, 17, 8]] }],
+  ['Ink almond', { w: 57, up: [5, -11, -19, -22, -22, -19, -14], lo: [5, 16, 24, 26, 20, 5, -14], th: [6, 9, 11, 12, 13, 13, 10], tip: [13, -5], iris: 34, crease: 0, black: 1, low: [1, 0], spikes: [[0.83, 13, 9], [0.97, 14, 9]] }],
+  ['Half moon', { w: 55, up: [9, 0, -7, -12, -16, -19, -19], lo: [9, 25, 37, 41, 36, 18, -19], th: [14, 16, 17, 17, 17, 16, 13], tip: [8, -3], iris: 34, crease: 0, dark: 1, low: [0.5, 0.24], spikes: [[0.8, 14, 9], [0.95, 15, 9]] }],
+  ['Round lash', { w: 54, up: [-2, -28, -42, -46, -43, -29, -2], lo: [-2, 18, 31, 35, 31, 19, -2], th: [13, 15, 16, 16, 16, 16, 14], tip: [8, 13], iris: 33, crease: 0, dark: 1, low: [1, 0], spikes: [[0.7, 14, 8], [0.87, 16, 9]] }],
+  ['Winking', { w: 54, up: [-2, -28, -42, -46, -43, -29, -2], lo: [-2, 18, 31, 35, 31, 19, -2], th: [13, 15, 16, 16, 16, 16, 14], tip: [8, 13], iris: 33, crease: 0, dark: 1, low: [1, 0], wink: 1, spikes: [[0.7, 14, 8], [0.87, 16, 9]] }],
+  ['Unfazed', { w: 47, up: [-3, -4, -5, -5, -5, -3, 0], lo: [-3, 16, 26, 29, 26, 16, 0], th: [11, 13, 14, 14, 14, 13, 11], tip: [15, 7], iris: 29, crease: 0, bare: 1, low: [1, 0] }],
+  ['Happy arcs', { w: 34, up: [0, -22, -30, -33, -30, -22, 0], lo: [0, 15, 22, 24, 22, 15, 0], th: [0, 0, 0, 0, 0, 0, 0], tip: [0, 0], iris: 0, crease: 0, solid: 1, arc: 1 }],
 ];
 /** The styles in the order the creator shows them: the softest first, the odd ones last. */
-export const EYE_ORDER = [13, 28, 30, 1, 17, 31, 21, 34, 10, 29, 3, 0, 4, 32, 19, 5, 35, 25, 27, 2, 9, 18, 12, 6, 33, 16, 15, 24, 22, 20, 7, 23, 26, 11, 8, 14];
+export const EYE_ORDER = [13, 28, 30, 1, 17, 36, 38, 37, 31, 21, 34, 10, 29, 3, 0, 4, 32, 39, 40, 19, 5, 35, 25, 27, 2, 9, 18, 12, 6, 33, 16, 15, 41, 24, 22, 20, 7, 23, 26, 11, 8, 14];
 /** Shapes of the light in an eye. */
 export const GLINTS = ['One', 'Two', 'Square', 'Bar', 'Star', 'Heart', 'None'];
 

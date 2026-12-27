@@ -2,15 +2,19 @@
 // tables, so new styles appear by themselves.
 import { OPT, SKIN, HAIR_COLORS, EYE_COLORS, FABRIC, MAKEUP, METAL } from './looks.js';
 import { FRONTS, FLANKS, REARS } from './hairmix.js';
-import { TOP_ORDER, BOTTOM_ORDER, ONE_PIECE } from './clothes.js';
+import { TOP_ORDER, BOTTOM_ORDER, SHOE_ORDER, ONE_PIECE } from './clothes.js';
 import { HAIR } from './hairstyles.js';
 import { SHAPE_ORDER, NOSE_ORDER } from './head.js';
 import { EYE_ORDER } from './eyes.js';
+import { HEAD_ORDER, WORDY } from './hats.js';
+import { GLASSES_ORDER, EAR_ORDER, NECK_ORDER } from './figure.js';
 
 const G = (path, label, names, frame, o = {}) => ({ t: 'grid', path, label, names, frame, ...o }), R = (path, label, o = {}) => ({ t: 'range', path, label, ...o }), C = (path, label, pal, o = {}) => ({ t: 'color', path, label, pal, ...o }), Z = (path, label) => ({ t: 'zone', path, label, pal: HAIR_COLORS });
 /** Cloth colours, and the soft ones real clothes come in. */
 const CLOTH = [...FABRIC, '#e2cdbd', '#cdb894', '#a7a39d', '#eab8b4', '#a9cbee', '#5b7fb0', '#34405e', '#3f7a3a', '#5a3226', '#d9dde4'];
 const LENS = ['#5fb4ff', '#7fe0a0', '#c9a0ff', '#ffb0c8', '#ffd24a', '#ff5f5f', '#d9dde4', '#1d1a22'], FRAME = ['#23242c', '#5b3a24', '#a8713a', '#f5c542', '#d9dde4', '#ffffff', '#f2355b', '#ff7eb6', '#2f6fed', '#12a594', '#6a4be0', '#ff9f1c'];
+/** Hats: which take colours and which are not made of cloth. Glasses: which have dark lenses. */
+const HAT = (f, l) => l.acc.head.s > 0, NOPRINT = new Set([9, 10, 11, 12, 18, 19, 20, 21, 22, 23, 24, 25, 29]), DARK = new Set([5, 9, 10, 11, 17, 20]);
 /** fits controls apply to the outfit being worn: swim, day or evening. */
 const W = (k, ...r) => 'fits.*.' + k;
 /** One layer of clothes: which piece, then its colours and print once something is worn there. */
@@ -45,20 +49,20 @@ export const TABS = [
     { id: 'art', label: 'Face art', view: 'head', items: [G('makeup.gems.style', 'Face gems', OPT.gems, 'face'), C('makeup.gems.color', 'Gem colour', MAKEUP), G('makeup.paint.style', 'Face paint', OPT.paint, 'face'), C('makeup.paint.color', 'Paint colour', MAKEUP), R('makeup.paint.amt', 'Paint intensity')] },
   ] },
   { id: 'extras', label: 'Extras', icon: 'glasses', subs: [
-    { id: 'glasses', label: 'Glasses', view: 'head', items: [G('acc.glasses.s', 'Glasses', OPT.glasses, 'head'), C('acc.glasses.c', 'Frame colour', FRAME), C('acc.glasses.l', 'Dark lens colour', FRAME)] },
-    { id: 'headwear', label: 'Headwear', view: 'hair', items: [G('acc.head.s', 'Hats, bands and bows', OPT.headwear, 'hair'), C('acc.head.c', 'Main colour', FABRIC), C('acc.head.c2', 'Second colour', FABRIC)] },
-    { id: 'earrings', label: 'Earrings', view: 'ear', items: [G('acc.ear.s', 'Earrings', OPT.ears, 'ear'), C('acc.ear.c', 'Colour', [...METAL, '#25b7d3', '#ff7eb6', '#fff1d6'])] },
+    { id: 'glasses', label: 'Glasses', view: 'head', items: [G('acc.glasses.s', 'Glasses', OPT.glasses, 'head', { order: GLASSES_ORDER }), C('acc.glasses.c', 'Frame colour', FRAME, { when: (f, l) => l.acc.glasses.s > 0 }), C('acc.glasses.l', 'Dark lens colour', FRAME, { when: (f, l) => DARK.has(l.acc.glasses.s) })] },
+    { id: 'headwear', label: 'Headwear', view: 'hair', items: [G('acc.head.s', 'Hats, hoods, bands and bows', OPT.headwear, 'hat', { order: HEAD_ORDER }), { t: 'word', path: 'acc.head.word', label: 'Your own word on it', when: (f, l) => WORDY.has(l.acc.head.s) }, C('acc.head.c', 'Main colour', CLOTH, { when: HAT }), C('acc.head.c2', 'Second colour', CLOTH, { when: HAT }), C('acc.head.c3', 'Colour of the band', CLOTH, { when: (f, l) => l.acc.head.s === 16 }), G('acc.head.p', 'Pattern', OPT.pattern, 'hat', { when: (f, l) => l.acc.head.s > 1 && !NOPRINT.has(l.acc.head.s) })] },
+    { id: 'earrings', label: 'Earrings', view: 'ear', items: [G('acc.ear.s', 'Earrings', OPT.ears, 'ear', { order: EAR_ORDER }), C('acc.ear.c', 'Colour', [...METAL, '#25b7d3', '#ff7eb6', '#f42d67', '#6a4be0', '#3fae49', '#ff9f1c', '#fff1d6'])] },
     { id: 'piercings', label: 'Piercings', view: 'head', items: [G('acc.nose.s', 'Nose', OPT.noseJewel, 'nose'), C('acc.nose.c', 'Nose colour', METAL), G('acc.brow.s', 'Eyebrow', OPT.browJewel, 'brows'), C('acc.brow.c', 'Eyebrow colour', METAL), G('acc.lip.s', 'Lip', OPT.lipJewel, 'mouth'), C('acc.lip.c', 'Lip colour', METAL)] },
-    { id: 'neck', label: 'Neck', view: 'neck', items: [G('acc.neck.s', 'Necklaces and scarves', OPT.neck, 'neck'), C('acc.neck.c', 'Colour', [...METAL, ...FABRIC.slice(2, 14)])] },
+    { id: 'neck', label: 'Necklaces', view: 'neck', items: [G('acc.neck.s', 'Necklaces and chokers', OPT.neck, 'neck', { order: NECK_ORDER }), C('acc.neck.c', 'Colour', [...METAL, ...FABRIC.slice(2, 14)])] },
   ] },
   { id: 'clothes', label: 'Clothes', icon: 'shirt', subs: [
     { id: 'layers', label: 'Outfit', view: 'body', items: [{ t: 'slot' }, { t: 'stack' }, { t: 'outfits' }] },
-    { id: 'top', label: 'Tops', view: 'body', items: [{ t: 'slot' }, G(W('top'), 'Top', OPT.top, 'top', { order: TOP_ORDER }), G(W('tuck'), 'How it is worn', OPT.tuck, 'waist', { when: f => !ONE_PIECE.has(f.top) && ![2, 4, 5, 7, 9, 10, 17].includes(f.top) }), C(W('tc'), 'Colour', CLOTH), C(W('tc2'), 'Second colour', CLOTH), G(W('tp'), 'Pattern', OPT.pattern, 'top'), { t: 'number', path: W('num'), label: 'Jersey number', when: l => l.top === 14 }] },
+    { id: 'top', label: 'Tops', view: 'body', items: [{ t: 'slot' }, G(W('top'), 'Top', OPT.top, 'top', { order: TOP_ORDER }), G(W('tuck'), 'How it is worn', OPT.tuck, 'waist', { when: f => !ONE_PIECE.has(f.top) && ![2, 4, 5, 7, 9, 10, 17, 31, 32].includes(f.top) }), C(W('tc'), 'Colour', CLOTH), C(W('tc2'), 'Second colour', CLOTH), G(W('tp'), 'Pattern', OPT.pattern, 'top'), { t: 'number', path: W('num'), label: 'Jersey number', when: l => l.top === 14 }] },
     { id: 'mid', label: 'Over it', view: 'body', items: LAYER('mid', 'Worn over the top', OPT.mid, 'top') },
     { id: 'out', label: 'Jackets', view: 'body', items: LAYER('out', 'Jackets and coats', OPT.out, 'coat') },
     { id: 'bottom', label: 'Bottoms', view: 'legs', items: [{ t: 'slot' }, { t: 'note', text: 'This outfit is one piece, so there is nothing to wear below it.', when: l => ONE_PIECE.has(l.top) }, G(W('bot'), 'Bottoms', OPT.bottom, 'bottom', { order: BOTTOM_ORDER }), C(W('bc'), 'Colour', CLOTH), C(W('bc2'), 'Second colour', CLOTH), G(W('bp'), 'Pattern', OPT.pattern, 'bottom')] },
     { id: 'legs', label: 'Socks', view: 'legs', items: LAYER('legs', 'Socks and tights', OPT.socks, 'socks') },
-    { id: 'shoes', label: 'Shoes', view: 'feet', items: [{ t: 'slot' }, G(W('shoes'), 'Shoes', OPT.shoes, 'shoes'), C(W('sc'), 'Colour', CLOTH), C(W('sc2'), 'Second colour', CLOTH, { clear: 'None', when: f => f.shoes > 1 }), G(W('sp'), 'Pattern', OPT.pattern, 'shoes', { when: f => ![0, 1, 3, 6].includes(f.shoes) })] },
+    { id: 'shoes', label: 'Shoes', view: 'feet', items: [{ t: 'slot' }, G(W('shoes'), 'Shoes', OPT.shoes, 'shoes', { order: SHOE_ORDER }), C(W('sc'), 'Colour', CLOTH), C(W('sc2'), 'Second colour', CLOTH, { clear: 'None', when: f => f.shoes > 1 }), G(W('sp'), 'Pattern', OPT.pattern, 'shoes', { when: f => ![0, 1, 3, 6].includes(f.shoes) })] },
     { id: 'wrap', label: 'Scarves', view: 'body', items: LAYER('neck', 'Round the neck', OPT.wrap, 'scarf') },
     { id: 'belt', label: 'Belts', view: 'body', items: LAYER('belt', 'Belts', OPT.belt, 'waist', { print: false }) },
     { id: 'bag', label: 'Bags', view: 'rear', items: LAYER('bag', 'Bags and wings', OPT.bag, 'bag', { print: false }) },

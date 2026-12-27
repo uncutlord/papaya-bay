@@ -1,4 +1,4 @@
-// The haircuts on offer, in the order of the style grid. How each one is drawn lives in cuts.js and cuts-a.js to cuts-g.js.
+// The haircuts on offer, in the order of the style grid. How each one is drawn lives in cuts.js and cuts-a.js to cuts-h.js.
 import { CUTS } from './kit.js';
 import './cuts.js';
 import './cuts-a.js';
@@ -8,6 +8,7 @@ import './cuts-d.js';
 import './cuts-e.js';
 import './cuts-f.js';
 import './cuts-g.js';
+import './cuts-h.js';
 
 export const HAIR = [];
 const BY = {}, ORDER = ['Short', 'Medium', 'Long', 'Curly', 'Locs'];
@@ -20,6 +21,10 @@ style('flicked-curtains', 'Flicked curtains', 'Medium', 'middle part wavy flicke
 style('afro', 'Rounded afro', 'Curly', 'rounded afro natural coily', { cover: true, plain: true });
 style('buzz-cut', 'Buzz cut', 'Short', 'buzz cut shaved military clipped', { plain: true });
 
+style('zigzag-bowl', 'Zigzag bowl', 'Short', 'smooth bowl cut zigzag teeth fringe black round toy', { cover: true, plain: true });
+style('smooth-sweep', 'Smooth sweep', 'Medium', 'smooth side swept bob round toy flicked ends side part', { cover: true, plain: true });
+style('pointed-sides', 'Pointed sides', 'Medium', 'smooth wedges beside the face level fringe toy triangles', { cover: true, plain: true });
+style('toy-spikes', 'Toy spikes', 'Short', 'smooth flat spikes swept fringe ruffled crown toy shaggy', { plain: true });
 style('big-spikes', 'Big spikes', 'Short', 'spiky mop messy anime tall');
 style('short-spikes', 'Short spikes', 'Short', 'spiky crop undercut two tone sides teeth');
 style('long-side-flicks', 'Long with side flicks', 'Long', 'long straight cowlick curled flicks one side', { cover: true });

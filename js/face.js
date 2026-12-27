@@ -91,14 +91,18 @@ export class Face extends Pen {
     const one = (px, py, t, l, dn, b2, cl, c, fn = 0.62) => { const a = dn ? lerp(1.9, 0.7, t) : lerp(lerp(2.1, 0.7, t), lerp(-2.25, lerp(-1.2, -0.16, fn), t ** 1.15), lsw), d0 = Math.cos(a), d1 = Math.sin(a), up = dn ? 1.57 : lerp(1.57, -1.57, lsw), a2 = a + (up - a) * clamp(cl * 0.62, 0, 1), e0 = Math.cos(a2), e1 = Math.sin(a2), tx = px + d0 * l * 0.6 + e0 * l * 0.46, ty = py + d1 * l * 0.6 + e1 * l * 0.46, g = hi ? 6 : 3; this.bez(px, py, px + d0 * l * 0.42, py + d1 * l * 0.42, tx - e0 * l * 0.3, ty - e1 * l * 0.3, tx, ty, g); this.ink(A, B, 0, g, q => b2 * (1 - q) ** 0.9 + 0.3, c, 1, { cut0: 0 }); };
     if (S.solid) {
       // one black shape with a light in it
-      if (!shut) { const oy = Math.min(1.12, o), cx = gx * w * 0.35, cy = gy * hu * 0.2, rx = w, ry = hu * oy * (1 - sq * 0.4), g = lerp(0.6, 1.4, E.shine ?? 0.5); if (S.spikes) for (const [t, l, b] of S.spikes) { const a = lerp(-1.9, -0.25, t); one(cx + Math.cos(a) * rx * 0.86, cy + Math.sin(a) * ry * 0.86, t, l * k, 0, b * lw, 0.4, INK, 0.8); } this.oval(cx, cy, rx, ry, INK, 1, 1, 0, 26); if ((E.hi ?? 0) < 6 && (E.shine ?? 0.5) > 0.02) { this.oval(cx - 0.3 * w * side, cy - ry * 0.42, w * 0.36 * g, ry * 0.24 * g, WHITE); if (E.hi === 1) this.oval(cx + 0.36 * w * side, cy + ry * 0.4, w * 0.16 * g, ry * 0.1 * g, WHITE); } }
-      else { const W = Math.max(w * 1.25, 30 * k); for (let i = 0; i <= N; i++) { A[i] = lerp(-W, W, i / N); B[i] = Math.sin(i / N * PI) * 15 * k * (sq > 0.5 ? -1 : 0.8) + (sq > 0.5 ? 6 : 4) * k; } this.ink(A, B, 0, N, swell(11 * lw, 0.55, 0.55), INK); }
+      if (!shut && !S.arc) { const oy = Math.min(1.12, o), cx = gx * w * 0.35, cy = gy * hu * 0.2, rx = w, ry = hu * oy * (1 - sq * 0.4), g = lerp(0.6, 1.4, E.shine ?? 0.5); if (S.spikes) for (const [t, l, b] of S.spikes) { const a = lerp(-1.9, -0.25, t); one(cx + Math.cos(a) * rx * 0.86, cy + Math.sin(a) * ry * 0.86, t, l * k, 0, b * lw, 0.4, INK, 0.8); } this.oval(cx, cy, rx, ry, INK, 1, 1, 0, 26); if ((E.hi ?? 0) < 6 && (E.shine ?? 0.5) > 0.02) { this.oval(cx - 0.3 * w * side, cy - ry * 0.42, w * 0.36 * g, ry * 0.24 * g, WHITE); if (E.hi === 1) this.oval(cx + 0.36 * w * side, cy + ry * 0.4, w * 0.16 * g, ry * 0.1 * g, WHITE); } }
+      else { const W = Math.max(w * 1.25, 30 * k); for (let i = 0; i <= N; i++) { A[i] = lerp(-W, W, i / N); B[i] = Math.sin(i / N * PI) * (S.arc ? 21 : 15) * k * (sq > 0.5 || S.arc ? -1 : 0.8) + (sq > 0.5 || S.arc ? 6 : 4) * k; } this.ink(A, B, 0, N, swell(11 * lw, 0.55, 0.55), INK); }
       return;
     }
-    if (!shut) {
+    // one eye squeezed shut for good
+    if (S.wink && side > 0) { for (const q of [-1, 1]) this.line(-w * 0.62, 0, w * (q < 0 ? 0.74 : 0.6), q * 27 * k + 1, t => lerp(13.5, 11, t) * lw * k, INK, 1, { cut0: 5, cut1: 0 }); return; }
+    if (!shut && S.black) {
+      const g = lerp(0.6, 1.4, E.shine ?? 0.5), ix = gx * w * 0.24, iy = gy * hu * 0.2; this.band(X, U, L, 0, N, INK); this.ink(X, L, 1, N - 1, () => 2.4, INK); if ((E.hi ?? 0) < 6 && (E.shine ?? 0.5) > 0.02) { this.oval(ix - w * 0.24 * side, lerp(-hu, hl, 0.4) + iy, w * 0.072 * g, (hu + hl) * 0.235 * g, WHITE); if (E.hi === 1) this.oval(ix + w * 0.26 * side, lerp(-hu, hl, 0.68) + iy, w * 0.06 * g, w * 0.06 * g, WHITE); }
+    } else if (!shut) {
       // the white of the eye, shaded in one step under the lid, with the iris drawn into the same patch so the lids always cover it
-      const ir = S.iris * k * lerp(0.72, 1.28, E.iris), ry = ir * (S.tall || 1), ix = clamp(gx * w * 0.42, -(w - ir * 0.66), w - ir * 0.66), iy = (S.iy || 0) * k + gy * (hu + hl) * 0.2, pr = lerp(0.36, 0.76, E.pupil) * (1 + R.pup * 0.32), kind = 1 + (side > 0 ? 0 : 1) + (S.slit ? 2 : S.star ? 4 : 0), V = [0, 0.1, 0.13, 1], lit = [0.8, 0.8, 1, 1], row = this.n;
-      for (let r = 0; r < 4; r++) for (let i = 0; i <= N; i++) { const y = lerp(U[i], L[i], V[r]), q = lit[r]; this.v(X[i], y, [q, q * lerp(0.97, 0.99, q), q * lerp(1.06, 0.975, clamp((q - 0.8) * 5))], 1, 0, (X[i] - ix) / ir, (y - iy) / ry, pr, kind); if (r && i) { const b = row + r * (N + 1) + i; this.t(b - N - 2, b - 1, b - N - 1); this.t(b - N - 1, b - 1, b); } }
+      const ir = S.iris * k * lerp(0.72, 1.28, E.iris), ry = ir * (S.tall || 1), ix = clamp(gx * w * 0.42, -(w - ir * 0.66), w - ir * 0.66), iy = (S.iy || 0) * k + gy * (hu + hl) * 0.2, pr = S.dark ? 1.4 : lerp(0.36, 0.76, E.pupil) * (1 + R.pup * 0.32), base = S.bare ? skin : null, kind = 1 + (side > 0 ? 0 : 1) + (S.slit ? 2 : S.star ? 4 : 0), V = [0, 0.1, 0.13, 1], lit = [0.8, 0.8, 1, 1], row = this.n;
+      for (let r = 0; r < 4; r++) for (let i = 0; i <= N; i++) { const y = lerp(U[i], L[i], V[r]), q = lit[r]; this.v(X[i], y, base || [q, q * lerp(0.97, 0.99, q), q * lerp(1.06, 0.975, clamp((q - 0.8) * 5))], 1, 0, (X[i] - ix) / ir, (y - iy) / ry, pr, kind); if (r && i) { const b = row + r * (N + 1) + i; this.t(b - N - 2, b - 1, b - N - 1); this.t(b - N - 1, b - 1, b); } }
       if (R.tear > 0.2) { for (let i = 0; i <= N; i++) A[i] = Math.max(U[i], L[i] - 9 * k * R.tear); this.band(X, A, L, 1, N - 1, rgb('#bfe6ff'), rgb('#e8f6ff'), 0.85); }
     }
     // below: a short line towards the outer corner, and a few small lashes
@@ -171,6 +175,7 @@ export class Face extends Pen {
       case 'lit': light(-w * 0.02, -w * 0.3, w * 0.3, w * 0.26, 0.3); ln([[w * 0.12, -w * 0.02], [w * 0.02, w * 0.22]], 0.4, 0.6, 0.9); break;
       case 'shine': light(0, -w * 0.2, w * 0.42, w * 0.4, 0, 0.95); dot(w * 0.05, w * 0.08, 0.46); break;
       case 'smile': for (let i = 0; i <= 12; i++) { const a = lerp(PI * 0.06, PI * 0.94, i / 12); A[i] = -Math.cos(a) * w * 1.25; B[i] = -w * 0.55 + Math.sin(a) * w * 1.05; } this.ink(A, B, 0, 12, swell(th * 1.5, 0.7, 0.7), this.INK); break;
+      case 'jay': this.trace([[w * 0.42, -l * 1.02], [w * 0.2, -l * 0.62], [-w * 0.34, -l * 0.26], [-w * 0.5, w * 0.12], [-w * 0.2, w * 0.42], [w * 0.16, w * 0.44]], swell(th * 1.75, 0.8, 0.8), (N.color ?? 'auto') === 'auto' ? this.INK : c); break;
       case 'tick': ln([[w * 0.1, -l * 0.5], [-w * 0.3, w * 0.1], [w * 0.12, w * 0.16]], 0.1, 0.3); break;
       default: break;
     }
@@ -210,7 +215,8 @@ export class Face extends Pen {
       }
       if (F.tongue) { const tx = w * 0.12, ty = IL[at(0.55)] - 6; this.oval(tx, ty + 9, 15.5, 18, ink); this.oval(tx, ty + 8, 12.5, 15, rgb('#f0707c')); this.line(tx, ty + 2, tx + 1, ty + 13, () => 2, rgb('#b94a5b')); }
       { const q = lips ? 0.7 : 0.95, c = lips ? mix(ink, tone, 0.12) : ink; this.ink(MX, IU, 0, G, t => th * q * lerp(0.75, 1, Math.sin(t * PI)), c); this.ink(MX, IL, 0, G, swell(th * q * 0.9, 0.8, 0.8), c); }
-    } else if (F.cat && avg > 0) { this.bez(-w, yR, -w * 0.75, 12, -w * 0.2, 13, 0, -3, 12); this.bez(0, -3, w * 0.2, 13, w * 0.75, 12, w, yL, 12, 12); this.ink(A, B, 0, 24, swell(th, 0.5, 0.5), ink); }
+    } else if (F.pts) { const q = w / 44; this.trace(F.pts.map(([x, y]) => [x * w, y * q + lerp(yR, yL, (x + 1) / 2) * Math.abs(x) - 0]), swell(th, 0.7, 0.7), ink); }
+    else if (F.cat && avg > 0) { const q = F.cat; this.bez(-w, yR * q, -w * 0.75, 12 * q, -w * 0.2, 13 * q, 0, -3 * q, 12); this.bez(0, -3 * q, w * 0.2, 13 * q, w * 0.75, 12 * q, w, yL * q, 12, 12); this.ink(A, B, 0, 24, swell(th, 0.5, 0.5), ink); }
     else if (zig > 0.3) { const P = [[-1, yR * 0.4 + 2], [-0.66, -3.2 * zig], [-0.33, 4.8 * zig], [0, -4.8 * zig], [0.33, 4.8 * zig], [0.66, -3.2 * zig], [1, yL * 0.4 + 2]]; for (let i = 0; i <= G; i++) { const u = i / G * 6, j = Math.min(5, u | 0), f = u - j, q = f * f * (3 - 2 * f); C[i] = lerp(P[j][1], P[j + 1][1], q) + Math.sin(this.time * 13 + i * 0.9) * 1.0 * R.wob; } this.ink(MX, C, 0, G, swell(th * 0.95, 0.6, 0.6), ink); }
     else {
       // a closed mouth: one even line, a touch thinner at its ends

@@ -3,6 +3,12 @@
 import { baseLook, merge } from './looks.js';
 
 export const READY = [
+  ['Cosy', { face: { shape: 1 }, eyes: { style: 36, size: 0.56 }, brows: { style: 4, y: 0.34, thick: 0.4 }, nose: { style: 13 }, mouth: { style: 23, width: 0.46 }, makeup: { blush: { style: 6, color: '#ff8a6a', amt: 0.7 } } }],
+  ['Cross', { face: { shape: 4 }, eyes: { style: 37, size: 0.56 }, brows: { style: 22 }, nose: { style: 16 }, mouth: { style: 0, width: 0.34 }, details: { beauty: 9 } }],
+  ['Big lashes', { face: { shape: 0 }, eyes: { style: 38, size: 0.56 }, brows: { style: 12, y: 0.32, thick: 0.5 }, nose: { style: 22 }, mouth: { style: 0, width: 0.5 }, details: { beauty: 7 } }],
+  ['Winking', { face: { shape: 0 }, eyes: { style: 39, size: 0.56 }, brows: { style: 12, y: 0.3, thick: 0.5 }, nose: { style: 22 }, mouth: { style: 0, width: 0.52 }, details: { beauty: 8 } }],
+  ['Unfazed', { face: { shape: 13 }, eyes: { style: 40, size: 0.56 }, brows: { style: 17, y: 0.28, thick: 0.46 }, nose: { style: 22 }, mouth: { style: 24, width: 0.5 } }],
+  ['Grumpy', { face: { shape: 2 }, eyes: { style: 16, size: 0.5 }, brows: { style: 9, y: 0.16, thick: 0.5, tilt: 0.4 }, nose: { style: 21 }, mouth: { style: 25, width: 0.5 } }],
   ['Calm', { face: { shape: 1 }, eyes: { style: 13, size: 0.54 }, brows: { style: 2, y: 0.5 }, nose: { style: 16 }, mouth: { style: 2, width: 0.4 } }],
   ['Gentle', { face: { shape: 0 }, eyes: { style: 28, size: 0.54 }, brows: { style: 4, y: 0.44, thick: 0.4 }, nose: { style: 16 }, mouth: { style: 0, width: 0.34, curve: 0.42 } }],
   ['Sulky', { face: { shape: 3 }, eyes: { style: 30, size: 0.58 }, brows: { style: 12, y: 0.32, thick: 0.6, tilt: 0.64 }, nose: { style: 18 }, mouth: { style: 4, width: 0.38 }, details: { beauty: 1 }, makeup: { blush: { style: 4, color: '#f08a94', amt: 0.8 } } }],

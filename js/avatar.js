@@ -6,6 +6,7 @@ import { paintSkin } from './paint.js';
 import { Face, skinWeights } from './face.js';
 import { Expression } from './expression.js';
 import { paintCloth, CLOTH } from './fabric.js';
+import { paintHat } from './hats.js';
 import { EMOTIONS } from './emotions.js';
 import { POSES, WALKS, SEATED, SEAT_SWAP } from './poses.js';
 import { solve, plant, qmul, qinv, qrot, qeul, qlerp } from './rig.js';
@@ -45,10 +46,10 @@ export class Avatar {
   }
   /** Apply a look. Only the parts that changed are rebuilt, so sliders stay quick. */
   set(look, slot = this.slot) {
-    this.look = look; this.slot = slot; const fit = look.fits[slot], S = JSON.stringify, sHead = S([look.face, look.nose, look.body.build, look.body.shoulders, look.body.curve, look.ears, look.eyes.gap, look.eyes.y, look.mouth.y, covers(look.hair)]), sSkin = S([sHead, look.skin, look.ink, look.details, look.hair, look.acc.head.s, look.makeup]), sFig = S([sHead, look.skin, look.hair, look.beard, look.acc, look.body, fit, look.eyes.size, look.brows.y]), sCloth = S([fit, look.skin]), same = this.sig;
+    this.look = look; this.slot = slot; const fit = look.fits[slot], S = JSON.stringify, sHead = S([look.face, look.nose, look.body.build, look.body.shoulders, look.body.curve, look.ears, look.eyes.gap, look.eyes.y, look.mouth.y, covers(look.hair)]), sSkin = S([sHead, look.skin, look.ink, look.details, look.hair, look.acc.head.s, look.makeup]), sFig = S([sHead, look.skin, look.hair, look.beard, look.acc, look.body, fit, look.eyes.size, look.brows.y]), sCloth = S([fit, look.skin]), sHat = look.acc.head.s ? S(look.acc.head) : '', same = this.sig;
     if (sHead !== same.head) this.HD = makeHead(look, this.q); this.sigHead = sHead; this.HD.look = look;
-    if (sHead !== same.head) this.head(); if (sFig !== same.fig) this.figure(fit); if (sCloth !== same.cloth) { paintCloth(this.cc, fit, this.cloth, look.skin); this.clothTex.needsUpdate = true; }
-    if (sSkin !== same.skin) { paintSkin(this.fc, this.size, look, this.HD, this.fringe); this.faceTex.needsUpdate = true; } this.mug.set(look, this.HD, this.headY); this.sig = { head: sHead, fig: sFig, cloth: sCloth, skin: sSkin }; this.dirty = true; return this;
+    if (sHead !== same.head) this.head(); if (sHat && sHat !== same.hat) { const n = this.cloth >= 2048 ? 1024 : this.cloth >= 1024 ? 512 : 384; if (!this.hc) { [this.hc, this.hatTex] = canvasTex(n, 1); this.hatMat = toon({ map: this.hatTex }); } paintHat(this.hc, n, look.acc.head); this.hatTex.needsUpdate = true; } if (sFig !== same.fig) this.figure(fit); if (sCloth !== same.cloth) { paintCloth(this.cc, fit, this.cloth, look.skin); this.clothTex.needsUpdate = true; }
+    if (sSkin !== same.skin) { paintSkin(this.fc, this.size, look, this.HD, this.fringe); this.faceTex.needsUpdate = true; } this.mug.set(look, this.HD, this.headY); this.sig = { head: sHead, fig: sFig, cloth: sCloth, skin: sSkin, hat: sHat }; this.dirty = true; return this;
   }
   figure(fit) {
     const L = this.look, sig = JSON.stringify([this.sigHead, L.skin, L.hair, L.beard, L.acc.head.s, L.body]), same = sig === this.sigHair, { g, F, tail, tail2, fringe, prof } = buildFigure(L, fit, this.HD, this.q, same ? this.kept : null); this.sigHair = sig; this.kept = { buckets: Object.fromEntries(HAIR_PARTS.map(n => [n, g.buckets[n]])), tail, tail2, fringe, prof }; this.fringe = fringe || []; this.F = F; const h = (x, y, z) => [x * F.hs, y * F.hs + F.hc, z * F.hs], HD = this.HD, e = lerp(0.72, 1.4, this.look.ears ?? 0.5), ear = s => h(s * (HD.atY(HD.earY).w * 0.985 + 0.02 * e), HD.earY - 0.05 * e, -0.014), ax = F.sh - 0.03, up = (p, k) => [p[0], p[1], p[2]];
@@ -59,7 +60,7 @@ export class Avatar {
     this.bones.forEach((b, i) => { b.position.set(...this.off[i]); b.quaternion.set(0, 0, 0, 1); b.scale.set(1, 1, 1); }); this.body.position.set(0, 0, 0); this.body.scale.set(1, 1, 1); this.group.updateMatrixWorld(true);
     // bind matrices come straight from the rest pose, so parts can be swapped at any time
     const inv = this.bones.map((b, i) => new THREE.Matrix4().makeTranslation(-this.rest[i][0], -this.rest[i][1], -this.rest[i][2])), skel = same && this.skel ? this.skel : new THREE.Skeleton(this.bones, inv), sph = new THREE.Sphere(new THREE.Vector3(0, 0.75, 0), 1.5), M = mats(), I4 = new THREE.Matrix4(); if (this.skel !== skel) this.skel?.dispose?.(); this.skel = skel;
-    for (const n of same ? BODY_PARTS : [...BODY_PARTS, ...HAIR_PARTS]) { const old = this.parts[n], b = g.buckets[n]; if (old) { this.body.remove(old); old.geometry.dispose(); delete this.parts[n]; } if (!b?.pos.length) continue; const m = new THREE.SkinnedMesh(toGeometry(b, true), n === 'main' ? this.bodyMat : n === 'ties' ? M.gloss : M[n]); m.castShadow = n !== 'glass' && n !== 'shade'; m.receiveShadow = m.castShadow; if (!m.castShadow) m.renderOrder = 3; m.boundingSphere = sph.clone(); m.geometry.boundingSphere = sph.clone(); m.frustumCulled = true; this.body.add(m); m.bind(skel, I4); this.parts[n] = m; }
+    for (const n of same ? BODY_PARTS : [...BODY_PARTS, ...HAIR_PARTS]) { const old = this.parts[n], b = g.buckets[n]; if (old) { this.body.remove(old); old.geometry.dispose(); delete this.parts[n]; } if (!b?.pos.length) continue; const m = new THREE.SkinnedMesh(toGeometry(b, true), n === 'main' ? this.bodyMat : n === 'hat' ? this.hatMat : n === 'ties' ? M.gloss : M[n]); m.castShadow = n !== 'glass' && n !== 'shade'; m.receiveShadow = m.castShadow; if (!m.castShadow) m.renderOrder = 3; m.boundingSphere = sph.clone(); m.geometry.boundingSphere = sph.clone(); m.frustumCulled = true; this.body.add(m); m.bind(skel, I4); this.parts[n] = m; }
     this.tris = Object.values(this.parts).reduce((s, m) => s + m.geometry.index.count / 3, 0); this.feel = FEEL[feelOf(this.look.hair)] || FEEL.Short;
     // only simulate locks this hairstyle uses
     const used = new Set(); for (const n of ['hair', 'curl', 'locks', 'gloss', 'ties']) { const b = g.buckets[n]; if (b) for (let i = 0; i < b.si.length; i++) if (b.sw[i] > 0.02 && b.si[i] >= B.earL) used.add(BONES[b.si[i]]); } this.locks = [...HAIR_BONES.filter(n => used.has(n)), ...['earL', 'earR'].filter(n => used.has(n))]; if (this.locks.includes('t2') && !this.locks.includes('t1')) this.locks.unshift('t1'); this.bob = {};
@@ -108,7 +109,7 @@ export class Avatar {
     if (kind === 'lantern') { g.cyl(0, -0.2, 0, 0.04, 0.045, 0.02, { c: '#8a5a3b', seg: 10 }); g.ball(0, -0.13, 0, 0.055, 0.062, 0.055, { c: '#ffb347', su: 12, sv: 8 }); g.cyl(0, -0.075, 0, 0.04, 0.03, 0.02, { c: '#8a5a3b', seg: 10 }); g.tube([[-0.03, -0.055, 0], [0, -0.005, 0], [0.03, -0.055, 0]], 0.004, { n: 8, seg: 5, c: '#8a5a3b' }); }
     this.prop = new THREE.Mesh(toGeometry(g.buckets.main), mats().gloss); this.prop.castShadow = true; this.prop.position.set(0, -0.06, 0.018); if (UPRIGHT.has(kind)) this.prop.rotation.x = Math.PI / 2; this.bones[B.handR].add(this.prop);
   }
-  dispose() { for (const m of [...Object.values(this.parts), this.mHead, this.prop]) m?.geometry.dispose(); this.mug.dispose(); this.headMat.dispose(); this.bodyMat.dispose(); this.faceTex.dispose(); this.clothTex.dispose(); this.skel.dispose?.(); }
+  dispose() { for (const m of [...Object.values(this.parts), this.mHead, this.prop]) m?.geometry.dispose(); this.mug.dispose(); this.headMat.dispose(); this.bodyMat.dispose(); this.faceTex.dispose(); this.clothTex.dispose(); this.hatTex?.dispose(); this.hatMat?.dispose(); this.skel.dispose?.(); }
   /** World position of the face, for cameras and speech bubbles. */
   /** Where their lips are right now. */
   lips(out = new THREE.Vector3()) { const h = this.hw, S = this.F.hs * this.F.scale, y = this.HD.mouthY; if (!h) return this.face(out); const v = qrot(h.q, [0, y * S, (this.HD.front(0, y) + 0.012) * S]); return out.set(h.p[0] + v[0], h.p[1] + v[1], h.p[2] + v[2]).add(this.group.position); }
